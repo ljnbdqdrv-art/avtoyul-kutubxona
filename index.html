@@ -85,13 +85,16 @@
     .admin-only {
       display: none !important;
     }
-    body.is-admin-mode .admin-only {
+    body.is-admin-mode .admin-only:not(.hidden),
+    body.is-staff-mode .admin-only:not(.hidden) {
       display: inline-flex !important;
     }
-    body.is-admin-mode .admin-only.nav-tab-btn {
+    body.is-admin-mode .admin-only.nav-tab-btn:not(.hidden),
+    body.is-staff-mode .admin-only.nav-tab-btn:not(.hidden) {
       display: flex !important;
     }
-    body.is-admin-mode .admin-only.block {
+    body.is-admin-mode .admin-only.block:not(.hidden),
+    body.is-staff-mode .admin-only.block:not(.hidden) {
       display: block !important;
     }
 
@@ -306,6 +309,13 @@
           </svg>
           <span class="tracking-wide">Kitobxonlar</span>
           <span id="navBadgeReaders" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-900/80 text-cyan-300 font-bold border border-cyan-400/30">0</span>
+        </button>
+        <button type="button" data-tab="blacklist" class="nav-tab-btn admin-only hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-500/20 text-rose-200 border border-rose-400/30 hover:bg-rose-500/30 transition">
+          <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+          </svg>
+          <span class="tracking-wide">Qora ro'yxat</span>
+          <span id="navBadgeBlacklist" class="px-1.5 py-0.5 text-[11px] rounded-full bg-rose-600 text-white font-black shadow-sm">0</span>
         </button>
         <button type="button" data-tab="roles" class="nav-tab-btn superadmin-only hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-400/20 text-amber-200 border border-amber-400/30 hover:bg-amber-400/30 transition">
           <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -748,7 +758,7 @@
           </div>
 
           <div class="relative w-full md:w-80">
-            <input id="loanSearchInput" type="text" placeholder="Jurnaldan qidirish (ism, kitob, №)..." class="w-full pl-3.5 pr-8 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="loanSearchInput" type="search" autocomplete="off" name="search_loanSearchInput" readonly onfocus="this.removeAttribute(\'readonly\');" placeholder="Jurnaldan qidirish (ism, kitob, №)..." class="w-full pl-3.5 pr-8 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
       </div>
@@ -825,7 +835,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">Qidiruv (Nomi, muallif, inventar kodi)</label>
-            <input id="bookSearchInput" type="text" placeholder="Masalan: O'tkan kunlar yoki INV-101..." class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="bookSearchInput" type="search" autocomplete="off" name="search_bookSearchInput" readonly onfocus="this.removeAttribute(\'readonly\');" placeholder="Masalan: O'tkan kunlar yoki INV-101..." class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">Bo'lim / Janr</label>
@@ -888,7 +898,7 @@
             <button type="button" data-reader-filter="active" class="reader-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Faol</button>
             <button type="button" data-reader-filter="blacklist" class="reader-filter-btn px-2.5 py-1 rounded-md text-xs font-medium text-rose-700 hover:bg-rose-50">⛔ Qora ro'yxat</button>
           </div>
-          <input id="readerSearchInput" type="text" placeholder="Ism, telefon yoki guruh bo'yicha..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="readerSearchInput" type="search" autocomplete="off" name="search_readerSearchInput" readonly onfocus="this.removeAttribute(\'readonly\');" placeholder="Ism, telefon yoki guruh bo'yicha..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <button type="button" id="btnDirectoryAddReader" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
             + Kitobxon qo'shish
           </button>
@@ -918,6 +928,30 @@
     </section>
 
         
+    
+    <!-- ================= TAB: QORA RO'YXAT (ADMIN VA KUTUBXONACHI UCHUN) ================= -->
+    <section id="tab-blacklist" class="tab-panel hidden space-y-5 animate-fade-in">
+      <div class="bg-white p-4 sm:p-5 rounded-xl border border-rose-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-rose-900 flex items-center gap-2">
+            <span>⛔</span>
+            <span>Qora ro'yxat (Kitobni qaytarmagan yoki shikast yetkazganlar)</span>
+          </h2>
+          <p class="text-xs text-slate-500">Ushbu ro'yxat Admin va Kutubxonachiga birdek ko'rinadi. Qora ro'yxatdagilar kitob band qila olmaydi va ololmaydi.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="blacklistSearchInput" type="search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Ism, telefon yoki sabab..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <button type="button" id="btnOpenQuickBlacklistModal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold bg-rose-600 text-white hover:bg-rose-700 transition shadow-sm">
+            + Qora ro'yxatga qo'shish
+          </button>
+        </div>
+      </div>
+
+      <div id="blacklistCardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
     <!-- ================= TAB: ROLLAR BOSHQARUVI (FAQAT ADMIN UCHUN) ================= -->
     <section id="tab-roles" class="tab-panel hidden space-y-5 animate-fade-in">
       <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -990,7 +1024,7 @@
             <option value="3">3-son (3-chorak: Iyul-Sen)</option>
             <option value="4">4-son (4-chorak: Okt-Dek)</option>
           </select>
-          <input id="journalSearchInput" type="text" placeholder="Jurnal maqolalaridan qidirish..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c] w-48 sm:w-60" />
+          <input id="journalSearchInput" type="search" autocomplete="off" name="search_journalSearchInput" readonly onfocus="this.removeAttribute(\'readonly\');" placeholder="Jurnal maqolalaridan qidirish..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c] w-48 sm:w-60" />
         </div>
       </div>
 
@@ -1302,7 +1336,15 @@
 
       <form id="formBlacklistReader" class="p-5 space-y-4">
         <input type="hidden" id="blacklistReaderIdInput" value="" />
+        <div id="blacklistReaderSelectWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Kitobxonni tanlang *</label>
+          <select id="blacklistReaderSelect" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+        </div>
         <div id="blacklistReaderSummary" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-sm font-semibold text-rose-900"></div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="bl-quick-reason px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-100 text-rose-800 hover:bg-rose-200 transition" data-reason="Kitobni olib ketib belgilangan muddatda qaytarmagan">Kitobni qaytarmagan</button>
+          <button type="button" class="bl-quick-reason px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200 transition" data-reason="Kitobga shikast yetkazgan (yirtgan / buzgan)">Kitobga shikast yetkazgan</button>
+        </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Qora ro'yxatga qo'shish sababi *</label>
           <textarea id="blacklistReasonInput" rows="2" required placeholder="Masalan: Kitobni belgilangan muddatda olib bermadi / Kitobga shikast yetkazdi" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
@@ -1721,6 +1763,10 @@
             <option value="Ta'mirtalab / Shikastlangan">Ta'mirtalab / Shikastlangan</option>
           </select>
         </div>
+        <label class="flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 cursor-pointer text-xs text-rose-900 font-semibold">
+          <input id="returnAddToBlacklistCheckbox" type="checkbox" class="mt-0.5 w-4 h-4 accent-rose-600 rounded" />
+          <span>⛔ Kitobga shikast yetkazilgani sababli kitobxonni avtomatik <strong>Qora ro'yxat</strong>ga kiritish</span>
+        </label>
         <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
           <button type="button" data-close-modal="modalReturnBook" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
             Bekor qilish
@@ -2058,7 +2104,7 @@ function diffDaysFromToday(dueDateStr) {
               name: 'Kutubxonachi',
               login: 'kutubxona',
               password: '12345',
-              permissions: ['reservations', 'circulation', 'overdue', 'readers', 'books_manage']
+              permissions: ['reservations', 'circulation', 'overdue', 'readers', 'books_manage', 'journals_manage']
             }
           ],
           pendingRegistrations: [],
@@ -2534,6 +2580,13 @@ function loadState() {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.books) && Array.isArray(parsed.loans) && Array.isArray(parsed.readers)) {
               state = Object.assign(buildInitialState(), parsed);
+              if (Array.isArray(state.roles)) {
+                const libRole = state.roles.find(r => r.id === 'role_librarian');
+                if (libRole && Array.isArray(libRole.permissions)) {
+                  if (!libRole.permissions.includes('books_manage')) libRole.permissions.push('books_manage');
+                  if (!libRole.permissions.includes('journals_manage')) libRole.permissions.push('journals_manage');
+                }
+              }
             }
           }
         } catch (e) {
@@ -2699,6 +2752,7 @@ function getBookActiveLoanCount(bookId) {
           overdue: 'overdue',
           reservations: 'reservations',
           readers: 'readers',
+          blacklist: 'readers',
           roles: 'superadmin'
         };
 
@@ -2773,6 +2827,9 @@ function getBookActiveLoanCount(bookId) {
         document.getElementById('navBadgeOverdue').textContent = overdueLoans.length;
         document.getElementById('navBadgeBooks').textContent = state.books.length;
         document.getElementById('navBadgeReaders').textContent = state.readers.length;
+        const blCount = (state.readers || []).filter(r => r.isBlacklisted).length;
+        const navBlBadge = document.getElementById('navBadgeBlacklist');
+        if (navBlBadge) navBlBadge.textContent = blCount;
         const pendingResCount = (state.reservations || []).filter(r => r.status === 'pending' || r.status === 'ready').length;
         const pendingRegCount = (state.pendingRegistrations || []).filter(p => p.status === 'pending').length;
         const navResBadge = document.getElementById('navBadgeReservations');
@@ -2935,6 +2992,9 @@ function getBookActiveLoanCount(bookId) {
               </button>
               <button type="button" data-action="copy-reminder" data-loan-id="${escapeHtml(loan.id)}" title="Telegram/SMS eslatma nusxalash" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
                 Xabar
+              </button>
+              <button type="button" data-action="open-blacklist-modal" data-reader-id="${escapeHtml(reader.id)}" title="Qora ro'yxatga qo'shish" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+                ⛔
               </button>
             </div>
           `
@@ -3171,7 +3231,59 @@ function getBookActiveLoanCount(bookId) {
       }
 
       // Render Tab 5: Readers (with Blacklist filter & actions)
-      function renderReaders() {
+            function renderBlacklist() {
+        const container = document.getElementById('blacklistCardsContainer');
+        if (!container) return;
+        const q = (document.getElementById('blacklistSearchInput')?.value || '').trim().toLowerCase();
+        const list = (state.readers || []).filter(r => {
+          if (!r.isBlacklisted) return false;
+          if (!q) return true;
+          return `${r.name} ${r.phone} ${r.cardNo} ${r.group} ${r.blacklistReason || ''}`.toLowerCase().includes(q);
+        });
+
+        if (list.length === 0) {
+          container.innerHTML = `
+            <div class="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
+              ✅ Hozircha Qora ro'yxatda hech kim yo'q. Kitobni qaytarmagan yoki shikast yetkazganlarni "+ Qora ro'yxatga qo'shish" tugmasi orqali kiritishingiz mumkin.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = list.map(reader => `
+          <div class="bg-white rounded-2xl border-2 border-rose-300 p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-rose-100 text-rose-800">${escapeHtml(reader.cardNo)}</span>
+                  <h3 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(reader.name)}</h3>
+                  <p class="text-xs text-slate-500">${escapeHtml(reader.group || '—')}</p>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white shrink-0">⛔ Qora ro'yxat</span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs space-y-1">
+                <div class="font-bold text-rose-900">Sabab:</div>
+                <p class="text-rose-800 leading-relaxed">${escapeHtml(reader.blacklistReason || 'Muddat buzilgan')}</p>
+                ${reader.blacklistedAt ? `<div class="text-[11px] text-rose-600 pt-1">Kiritilgan sana: <strong>${formatDateUz(reader.blacklistedAt)}</strong> ${reader.blacklistedBy ? `(${escapeHtml(reader.blacklistedBy)})` : ''}</div>` : ''}
+              </div>
+
+              <div class="text-xs text-slate-600 flex items-center justify-between pt-1">
+                <span>📱 Telefon:</span>
+                <strong class="text-slate-900">${escapeHtml(reader.phone)}</strong>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-end">
+              <button type="button" data-action="unblacklist-reader" data-reader-id="${escapeHtml(reader.id)}" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-xs">
+                ✅ Qora ro'yxatdan chiqarish
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+function renderReaders() {
         const globalQ = '';
         const localQ = (document.getElementById('readerSearchInput').value || '').trim().toLowerCase();
         const q = localQ || globalQ;
@@ -3712,7 +3824,7 @@ function getBookActiveLoanCount(bookId) {
         const yearFilter = state.journalYearFilter || 'all';
         const quarterFilter = state.journalQuarterFilter || 'all';
 
-        const isAdmin = state.currentUserRole === 'admin';
+        const canManageJournals = hasPermission('journals_manage');
         const list = state.journals || [];
         const filtered = list.filter(item => {
           if (yearFilter !== 'all' && String(item.year) !== String(yearFilter)) return false;
@@ -3785,7 +3897,7 @@ function getBookActiveLoanCount(bookId) {
                   </button>
                 </div>
 
-                ${isAdmin ? `
+                ${canManageJournals ? `
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
                   <button type="button" data-action="edit-journal" data-journal-id="${escapeHtml(item.id)}" class="text-slate-500 hover:text-slate-800 font-semibold transition">
                     ✏️ Tahrirlash
@@ -4312,6 +4424,7 @@ function renderAll() {
         renderOverdueControl();
         renderBooksCatalog();
         renderReaders();
+        renderBlacklist();
         renderDigitalLibrary();
         renderHome();
         renderJournalSection();
@@ -4419,6 +4532,8 @@ function renderAll() {
           <div class="text-xs text-slate-500">Berilgan sana: ${formatDateUz(loan.issueDate)} | Muddat: ${formatDateUz(loan.dueDate)}</div>
         `;
         document.getElementById('returnConditionSelect').value = 'Yaxshi (Soz holatda)';
+        const blCb = document.getElementById('returnAddToBlacklistCheckbox');
+        if (blCb) blCb.checked = false;
         openModal('modalReturnBook');
       }
 
@@ -4879,6 +4994,17 @@ function renderAll() {
             loan.status = 'returned';
             loan.returnDate = getOffsetDateStr(0);
             loan.condition = condition;
+            const addBl = document.getElementById('returnAddToBlacklistCheckbox')?.checked;
+            if (addBl) {
+              const r = state.readers.find(x => x.id === loan.readerId);
+              const b = getBookById(loan.bookId);
+              if (r) {
+                r.isBlacklisted = true;
+                r.blacklistReason = `Kitobga shikast yetkazgan: "${b.title}" (${condition})`;
+                r.blacklistedAt = getOffsetDateStr(0);
+                r.blacklistedBy = state.currentRoleName || 'Admin';
+              }
+            }
             saveState();
             closeModal('modalReturnBook');
             renderAll();
@@ -5067,9 +5193,11 @@ function renderAll() {
           } else if (action === 'open-blacklist-modal') {
             const readerId = actionBtn.getAttribute('data-reader-id');
             const r = getReaderById(readerId);
+            document.getElementById('blacklistReaderSelectWrap').classList.add('hidden');
+            document.getElementById('blacklistReaderSummary').classList.remove('hidden');
             document.getElementById('blacklistReaderIdInput').value = r.id;
             document.getElementById('blacklistReaderSummary').textContent = `${r.name} (${r.cardNo}) • ${r.phone}`;
-            document.getElementById('blacklistReasonInput').value = r.blacklistReason || "Kitobni belgilangan muddatda olib bermadi";
+            document.getElementById('blacklistReasonInput').value = r.blacklistReason || "Kitobni olib ketib belgilangan muddatda qaytarmagan";
             openModal('modalBlacklistReader');
           } else if (action === 'unblacklist-reader') {
             const readerId = actionBtn.getAttribute('data-reader-id');
@@ -5885,16 +6013,57 @@ function renderAll() {
           });
         }
 
+        const btnQuickBl = document.getElementById('btnOpenQuickBlacklistModal');
+        if (btnQuickBl) {
+          btnQuickBl.addEventListener('click', () => {
+            const sel = document.getElementById('blacklistReaderSelect');
+            const nonBl = (state.readers || []).filter(r => !r.isBlacklisted);
+            if (nonBl.length === 0) {
+              showToast("Barcha kitobxonlar allaqachon Qora ro'yxatda!", "info");
+              return;
+            }
+            sel.innerHTML = nonBl.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${escapeHtml(r.cardNo)} • ${escapeHtml(r.phone)})</option>`).join('');
+            document.getElementById('blacklistReaderIdInput').value = '';
+            document.getElementById('blacklistReaderSelectWrap').classList.remove('hidden');
+            document.getElementById('blacklistReaderSummary').classList.add('hidden');
+            document.getElementById('blacklistReasonInput').value = "Kitobni olib ketib belgilangan muddatda qaytarmagan";
+            openModal('modalBlacklistReader');
+          });
+        }
+
+        document.querySelectorAll('.bl-quick-reason').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const rsn = btn.getAttribute('data-reason') || '';
+            document.getElementById('blacklistReasonInput').value = rsn;
+          });
+        });
+
+        const blSearch = document.getElementById('blacklistSearchInput');
+        if (blSearch) blSearch.addEventListener('input', renderBlacklist);
+
+        const retCond = document.getElementById('returnConditionSelect');
+        if (retCond) {
+          retCond.addEventListener('change', () => {
+            const blCb = document.getElementById('returnAddToBlacklistCheckbox');
+            if (blCb) blCb.checked = retCond.value.includes('Shikastlangan');
+          });
+        }
+
         const formBlacklist = document.getElementById('formBlacklistReader');
         if (formBlacklist) {
           formBlacklist.addEventListener('submit', (e) => {
             e.preventDefault();
-            const rId = document.getElementById('blacklistReaderIdInput').value;
+            let rId = document.getElementById('blacklistReaderIdInput').value;
+            if (!rId) {
+              rId = document.getElementById('blacklistReaderSelect')?.value;
+            }
             const reason = document.getElementById('blacklistReasonInput').value.trim();
             const r = state.readers.find(x => x.id === rId);
             if (r) {
               r.isBlacklisted = true;
               r.blacklistReason = reason;
+              r.blacklistedAt = getOffsetDateStr(0);
+              r.blacklistedBy = state.currentRoleName || 'Admin';
               saveState();
               closeModal('modalBlacklistReader');
               renderAll();
@@ -5907,6 +6076,15 @@ function renderAll() {
 
         window.addEventListener('DOMContentLoaded', () => {
         loadState();
+        setTimeout(() => {
+          ['journalSearchInput', 'bookSearchInput', 'loanSearchInput', 'readerSearchInput'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.value && el.value.includes('@')) {
+              el.value = '';
+            }
+          });
+          renderAll();
+        }, 150);
         initEvents();
         applyLanguage(state.currentLang || 'uz');
         applyUserRole(state.currentUserRole || 'reader', state.currentRoleName, state.currentRolePermissions);
