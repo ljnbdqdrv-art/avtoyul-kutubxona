@@ -95,9 +95,22 @@
       display: block !important;
     }
 
-    /* Adminga ko'rinmaydigan faqat kitobxon elementlari */
-    body.is-admin-mode .reader-only {
+    /* Adminga / xodimlarga ko'rinmaydigan faqat kitobxon elementlari */
+    body.is-admin-mode .reader-only,
+    body.is-staff-mode .reader-only {
       display: none !important;
+    }
+    .superadmin-only {
+      display: none !important;
+    }
+    body.is-admin-mode .superadmin-only {
+      display: inline-flex !important;
+    }
+    body.is-admin-mode .superadmin-only.nav-tab-btn {
+      display: flex !important;
+    }
+    body.is-admin-mode .superadmin-only.block {
+      display: block !important;
     }
 
     body.dark-theme {
@@ -165,12 +178,12 @@
 
             <!-- When in Reader Mode: Show Admin Login button -->
             <button type="button" id="btnOpenAdminLoginModal" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition shadow-sm">
-              <span>🔐 Kutubxonachi (Admin)</span>
+              <span>🔐 Admin / Kutubxonachi</span>
             </button>
 
             <!-- Admin Notification Bell for Incoming Orders -->
             <button type="button" id="btnHeaderAdminNotifications" class="admin-only hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/20 border border-rose-400/50 text-rose-200 hover:bg-rose-500/30 transition" title="Yangi kitob buyurtmalari (Zakazlar)">
-              <span>🔔 Zakazlar</span>
+              <span>🔔 Xabarlar</span>
               <span id="headerPendingOrdersBadge" class="px-1.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500 text-white">0</span>
             </button>
 
@@ -227,6 +240,14 @@
 
       <!-- Navigation Bar with Wrap-Friendly Pill Buttons (Hech qachon kesilmaydi va yashirinmaydi) -->
       <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2 py-2.5" aria-label="Asosiy menyu">
+        <!-- Bosh sahifa (Hammaga ko'rinadi) -->
+        <button type="button" data-tab="home" class="nav-tab-btn flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition">
+          <svg class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span class="tracking-wide">Bosh sahifa</span>
+        </button>
+
         <!-- Kitobxon Shaxsiy Kabineti Tab (Kitobxonga ko'rinadi) -->
         <button type="button" data-tab="mycabinet" class="nav-tab-btn reader-only flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 text-slate-950 shadow-sm transition">
           <svg class="w-4 h-4 text-slate-950 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -278,19 +299,19 @@
           <span class="tracking-wide">"Yillar va yo'llar"</span>
           <span id="navBadgeJournal" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-900/80 text-cyan-300 font-bold border border-cyan-400/30">4 son/yil</span>
         </button>
-        <button type="button" data-tab="digital" class="nav-tab-btn flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition">
-          <svg class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-          </svg>
-          <span class="tracking-wide">Elektron &amp; Audio</span>
-          <span id="navBadgeDigital" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-900/80 text-cyan-300 font-bold border border-cyan-400/30">PDF/MP3</span>
-        </button>
+        
         <button type="button" data-tab="readers" class="nav-tab-btn admin-only admin-only hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition">
           <svg class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
           <span class="tracking-wide">Kitobxonlar</span>
           <span id="navBadgeReaders" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-900/80 text-cyan-300 font-bold border border-cyan-400/30">0</span>
+        </button>
+        <button type="button" data-tab="roles" class="nav-tab-btn superadmin-only hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-400/20 text-amber-200 border border-amber-400/30 hover:bg-amber-400/30 transition">
+          <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span class="tracking-wide">Rollar boshqaruvi</span>
         </button>
       </nav>
     </div>
@@ -299,29 +320,64 @@
   <!-- Main Content Container -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-    <!-- Global Search Bar for quick lookup from anywhere -->
-    <div class="mb-6 bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-      <div class="relative flex-1">
-        <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-        <input id="globalSearchInput" type="text" placeholder="Tezkor qidiruv: kitob nomi, muallif, inventar raqami (INV-...), kitobxon ismi yoki telefoni..." class="w-full pl-11 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
-        <button id="btnClearGlobalSearch" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <!-- ================= TAB 0: BOSH SAHIFA (HAMMA UCHUN) ================= -->
+    <section id="tab-home" class="tab-panel hidden space-y-6 animate-fade-in">
+      <div class="bg-gradient-to-br from-[#0b253c] via-[#0f3554] to-[#00668c] rounded-2xl p-6 sm:p-8 text-white shadow-lg border border-cyan-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-cyan-400 text-slate-950">
+            <span>🏛️ Avtomobil yo'llari sohasi raqamli kutubxonasi</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Avtoyul Kutubxona platformasiga xush kelibsiz!</h2>
+          <p class="text-sm text-cyan-100/90 leading-relaxed">
+            Sohaviy darsliklar, normativ hujjatlar va "Yangi O'zbekistonda yillar va yo'llar" jurnalining barcha sonlari endi bitta tizimda. Kitoblarni onlayn o'qing, ovozli tinglang yoki olib ketishga oldindan band qiling.
+          </p>
+          <div class="flex flex-wrap items-center gap-2.5 pt-2">
+            <button type="button" data-goto-tab="books" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition shadow-sm">
+              📚 Kitoblar fondini ko'rish
+            </button>
+            <button type="button" data-goto-tab="journal" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 border border-white/20 transition">
+              📰 "Yillar va yo'llar" jurnali
+            </button>
+            <button type="button" data-goto-tab="mycabinet" class="reader-only px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition">
+              👤 Mening kabinetim
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3 shrink-0 min-w-[220px]">
+          <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl p-3.5">
+            <div class="text-[11px] text-cyan-200 font-semibold uppercase">Kitoblar fondi</div>
+            <div class="text-2xl font-black mt-0.5" id="homeBooksCount">15 ta</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl p-3.5">
+            <div class="text-[11px] text-cyan-200 font-semibold uppercase">Jurnal sonlari</div>
+            <div class="text-2xl font-black mt-0.5" id="homeJournalsCount">8 ta</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl p-3.5">
+            <div class="text-[11px] text-cyan-200 font-semibold uppercase">Saytga tashriflar</div>
+            <div class="text-2xl font-black mt-0.5" id="homeVisitorsCount">1 248</div>
+          </div>
+        </div>
       </div>
-      <div class="flex items-center gap-2 text-xs text-slate-500 justify-between sm:justify-end">
-        <span id="searchStatusText" class="hidden text-indigo-600 font-medium"></span>
-        <button id="btnResetDemoData" type="button" class="admin-only hidden px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition whitespace-nowrap">
-          Namuna ma'lumotlarni tiklash
-        </button>
-      </div>
-    </div>
 
-    <!-- ================= TAB 1: DASHBOARD ================= -->
-        <!-- ================= TAB: KITOBXON SHAXSIY KABINETI (MENING KITOBLARIM) ================= -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-cyan-50 text-[#00668c] flex items-center justify-center text-xl">📦</div>
+          <h3 class="text-base font-bold text-slate-900">Yo'lda kelayotganda band qiling</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Kitoblar fondidan o'zingizga kerakli kitobni tanlab, kelish soatingizni belgilang — kutubxonachi uni siz kelguningizcha tayyorlab qo'yadi.</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">📖</div>
+          <h3 class="text-base font-bold text-slate-900">Elektron matn va PDF mutolaa</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Darslik va jurnallarni to'liq ekranli rejimda o'qing hamda o'zbekcha Google diktori yordamida audio formatda tinglang.</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">📱</div>
+          <h3 class="text-base font-bold text-slate-900">Telefon orqali ro'yxatdan o'tish</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Ro'yxatdan o'tish tugmasi orqali tashkilot, bo'lim va lavozimingizni yuboring — Admin yoki Kutubxonachi tasdiqlashi bilan hisobingiz faollashadi.</p>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-mycabinet" class="tab-panel space-y-6 animate-fade-in">
       <!-- Welcome Reader Card (Boshqalarni ko'rish imkoniyatisiz — faqat o'z shaxsiy hisobi) -->
       <div class="bg-gradient-to-r from-[#00668c] via-[#103759] to-[#0b253c] rounded-2xl p-5 sm:p-6 text-white shadow-md border border-cyan-500/20 flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -756,7 +812,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold text-slate-900">Kitoblar bazasi va Elektron katalog</h2>
-            <p class="text-xs text-slate-500">Kitob qo'shish, javon manzilini ko'rish va mavjud nusxani kitobxonga berish</p>
+            <p class="text-xs text-slate-500">Kutubxonadagi mavjud kitoblar, javon manzili va olib ketishga band qilish</p>
           </div>
           <button type="button" id="btnCatalogAddBook" class="admin-only inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -775,7 +831,6 @@
             <label class="block text-xs font-medium text-slate-500 mb-1">Bo'lim / Janr</label>
             <select id="bookCategoryFilter" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]">
               <option value="all">Barcha yo'l xo'jaligi yo'nalishlari</option>
-              <option value="Sohaviy nashrlar va jurnallar">Sohaviy nashrlar va jurnallar</option>
               <option value="Sohaviy nashrlar va jurnallar">Sohaviy nashrlar va jurnallar</option>
               <option value="Yo'l loyihalash va qurilish">Yo'l loyihalash va qurilish</option>
               <option value="Yo'l to'shamalari va materiallari">Yo'l to'shamalari va materiallari</option>
@@ -806,6 +861,22 @@
 
     <!-- ================= TAB 5: READERS (KITOBXONLAR) ================= -->
     <section id="tab-readers" class="tab-panel hidden space-y-5 animate-fade-in">
+      <!-- Pending Registration Requests (Admin va Kutubxonachi tasdiqlashi uchun) -->
+      <div id="pendingRegistrationsCard" class="bg-amber-50/80 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-amber-950 flex items-center gap-2">
+              <span>📝</span>
+              <span>Tasdiqlash kutilayotgan ro'yxatdan o'tish arizalari</span>
+              <span id="pendingRegCountBadge" class="px-2 py-0.5 rounded-full text-xs font-black bg-amber-500 text-white">0</span>
+            </h3>
+            <p class="text-xs text-amber-800">Foydalanuvchilar ro'yxatdan o'tganda shu yerga keladi — tasdiqlashingiz bilan tizimga kirishi mumkin bo'ladi</p>
+          </div>
+        </div>
+        <div id="pendingRegistrationsList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
       <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Kitobxonlar bazasi (A'zolar kartotekasi)</h2>
@@ -831,7 +902,7 @@
               <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
                 <th class="py-3.5 px-4 font-semibold">ID / Guvohnoma</th>
                 <th class="py-3.5 px-4 font-semibold">F.I.Sh</th>
-                <th class="py-3.5 px-4 font-semibold">Bo'lim / Sinf / Guruh</th>
+                <th class="py-3.5 px-4 font-semibold">Tashkilot / Bo'lim / Lavozim</th>
                 <th class="py-3.5 px-4 font-semibold">Telefon raqami</th>
                 <th class="py-3.5 px-4 font-semibold">Qo'ldagi kitoblar</th>
                 <th class="py-3.5 px-4 font-semibold">Holati / Qora ro'yxat</th>
@@ -846,7 +917,28 @@
       </div>
     </section>
 
-        <!-- ================= TAB: "YILLAR VA YO'LLAR" JURNALI BO'LIMI ================= -->
+        
+    <!-- ================= TAB: ROLLAR BOSHQARUVI (FAQAT ADMIN UCHUN) ================= -->
+    <section id="tab-roles" class="tab-panel hidden space-y-5 animate-fade-in">
+      <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🛡️</span>
+            <span>Xodimlar va Rollar boshqaruvi</span>
+          </h2>
+          <p class="text-xs text-slate-500">Admin kutubxonachi va boshqa xodimlar uchun alohida login, parol va ruxsat etilgan bo'limlarni belgilashi mumkin</p>
+        </div>
+        <button type="button" id="btnOpenAddRoleModal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270] transition shadow-sm">
+          + Yangi rol / Xodim ochish
+        </button>
+      </div>
+
+      <div id="rolesGridContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ================= TAB: "YILLAR VA YO'LLAR" JURNALI BO'LIMI ================= -->
     <section id="tab-journal" class="tab-panel hidden space-y-5 animate-fade-in">
       <!-- Journal Hero Banner -->
       <div class="bg-gradient-to-r from-[#0b253c] via-[#103759] to-[#00668c] rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 border border-cyan-500/20">
@@ -909,50 +1001,7 @@
     </section>
 
 <!-- ================= TAB 6: DIGITAL LIBRARY (ELEKTRON PDF VA AUDIO KITOBLAR) ================= -->
-    <section id="tab-digital" class="tab-panel hidden space-y-5 animate-fade-in">
-      <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-5 sm:p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="space-y-1">
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white">
-            Avtoyul Kutubxona &bull; Raqamli Media Markazi
-          </div>
-          <h2 class="text-xl font-bold">Elektron PDF Kitoblar va Audio Tinglash Zali</h2>
-          <p class="text-xs sm:text-sm text-indigo-100 max-w-2xl">
-            Har bir kitob uchun kompyuter yoki telefondan <strong>PDF fayl</strong> hamda <strong>MP3 audio fayl</strong> yuklashingiz, brauzerning o'zida mutolaa qilishingiz yoki ovozli sintezator/pleer orqali tinglashingiz mumkin.
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" id="btnDigitalUploadQuick" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-indigo-700 hover:bg-indigo-50 transition shadow-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
-            Yangi PDF / Audio kitob yuklash
-          </button>
-        </div>
-      </div>
-
-      <!-- Digital filter bar -->
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5" id="digitalFilterGroup">
-          <button type="button" data-digital-filter="all" class="digital-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">
-            Barcha elektron kitoblar
-          </button>
-          <button type="button" data-digital-filter="pdf" class="digital-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-            PDF / Elektron matnli
-          </button>
-          <button type="button" data-digital-filter="audio" class="digital-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-            Audio kitoblar
-          </button>
-        </div>
-        <div class="text-xs text-slate-500">
-          Kitob kartochkasidagi <strong>O'qish</strong> yoki <strong>Tinglash</strong> tugmasini bosing
-        </div>
-      </div>
-
-      <!-- Digital Books Grid -->
-      <div id="digitalBooksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- Populated by JS -->
-      </div>
-    </section>
+    
 
   </main>
 
@@ -963,7 +1012,7 @@
         <div class="flex items-center gap-2">
           <span class="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-black flex items-center justify-center text-xs">🔐</span>
           <div>
-            <h3 class="text-base font-bold">Kutubxonachi (Admin)</h3>
+            <h3 class="text-base font-bold">Admin / Kutubxonachi kirishi</h3>
             <p class="text-[11px] text-slate-300">Boshqaruv tizimiga kirish</p>
           </div>
         </div>
@@ -976,7 +1025,7 @@
 
       <form id="formAdminLogin" class="p-5 space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Admin Logini *</label>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Login *</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">👤</span>
             <input id="adminLoginInput" type="text" required value="" placeholder="Admin loginini kiriting" autocomplete="username" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
@@ -985,7 +1034,7 @@
 
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-semibold text-slate-700 uppercase">Admin Paroli *</label>
+            <label class="block text-xs font-semibold text-slate-700 uppercase">Parol *</label>
             <span class="text-[10px] text-slate-400">Ko'rish uchun 👁️ bosing</span>
           </div>
           <div class="relative">
@@ -1003,7 +1052,7 @@
             Bekor qilish
           </button>
           <button type="submit" class="flex-1 py-2 px-4 rounded-lg text-xs sm:text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270] shadow-sm transition">
-            Tizimga kirish (Admin)
+            Tizimga kirish
           </button>
         </div>
       </form>
@@ -1204,8 +1253,21 @@
           <p class="text-[11px] text-slate-500 mt-1">Agar avval ro'yxatdan o'tgan bo'lsangiz, shu telefon raqami bilan kabinetingiz ochiladi.</p>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Bo'lim / Guruh / Lavozim *</label>
-          <input id="regReaderGroupInput" type="text" required placeholder="Masalan: Yo'l muhandisligi 3-kurs yoki Boshqarma" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Tashkilot nomi *</label>
+          <input id="regReaderOrgInput" type="text" required placeholder="Masalan: Avtomobil yo'llari qo'mitasi / TDTU" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Bo'lim / Fakultet *</label>
+            <input id="regReaderDeptInput" type="text" required placeholder="Masalan: Yo'l loyihalash bo'limi" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Lavozim / Kurs *</label>
+            <input id="regReaderPosInput" type="text" required placeholder="Masalan: Bosh muhandis / 3-kurs" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+          ⏳ Ariza yuborilgandan so'ng <strong>Admin yoki Kutubxonachi</strong> tasdiqlaydi, shundan keyin hisobingiz faollashadi.
         </div>
 
         <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
@@ -1213,7 +1275,7 @@
             Bekor qilish
           </button>
           <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
-            ✅ Ro'yxatdan o'tish va Kirish
+            📩 Ariza yuborish (Tasdiqlashga)
           </button>
         </div>
       </form>
@@ -1251,6 +1313,85 @@
           </button>
           <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">
             ⛔ Qora ro'yxatga qo'shish
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL 14: YANGI ROL / XODIM QO'SHISH (ADMIN) ================= -->
+  <div id="modalRoleForm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in text-slate-900 max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-4 bg-[#0b253c] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm">🛡️</span>
+          <h3 id="modalRoleFormTitle" class="text-base font-bold">Yangi rol / xodim yaratish</h3>
+        </div>
+        <button type="button" data-close-modal="modalRoleForm" class="text-slate-300 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="formRole" class="p-5 space-y-4">
+        <input type="hidden" id="roleFormId" value="" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Rol nomi / Lavozim *</label>
+          <input id="roleNameInput" type="text" required placeholder="Masalan: Kutubxonachi yoki Nazoratchi" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Kirish Logini *</label>
+            <input id="roleLoginInput" type="text" required placeholder="Masalan: kutubxona" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Kirish Paroli *</label>
+            <input id="rolePasswordInput" type="text" required placeholder="Masalan: 12345" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="text-xs font-bold text-slate-800 uppercase">Ruxsat etilgan bo'limlar (Huquqlar):</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="role-perm-cb w-4 h-4 accent-[#00668c]" value="reservations" checked />
+              <span>📦 Buyurtmalar (Zakaz)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="role-perm-cb w-4 h-4 accent-[#00668c]" value="circulation" checked />
+              <span>📋 Oldi-berdi jurnali</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="role-perm-cb w-4 h-4 accent-[#00668c]" value="overdue" checked />
+              <span>⏰ Muddati o'tganlar</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="role-perm-cb w-4 h-4 accent-[#00668c]" value="readers" checked />
+              <span>👥 Kitobxonlar & Tasdiqlash</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="role-perm-cb w-4 h-4 accent-[#00668c]" value="books_manage" />
+              <span>📚 Kitob va PDF qo'shish</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="role-perm-cb w-4 h-4 accent-[#00668c]" value="journals_manage" />
+              <span>📰 Jurnal qo'shish/tahrirlash</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="role-perm-cb w-4 h-4 accent-[#00668c]" value="dashboard" />
+              <span>📊 Boshqaruv (KPI) & Excel</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" data-close-modal="modalRoleForm" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
+            Bekor qilish
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270] shadow-sm transition">
+            💾 Rolni saqlash
           </button>
         </div>
       </form>
@@ -1674,12 +1815,12 @@
             <div>
               <h4 class="text-base font-extrabold text-slate-900">Ushbu nashr uchun PDF fayl hali biriktirilmagan</h4>
               <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
-                Asl PDF faylni hoziroq kompyuteringizdan yuklashingiz yoki yuqoridagi <strong>"Elektron matn"</strong> rejimida to'liq maqolalarni o'qishingiz mumkin.
+                Ushbu nashrning skanerlangan PDF fayli hali biriktirilmagan. Pastdagi tugma orqali <strong>"Elektron matn"</strong> rejimida to'liq maqolalarni o'qishingiz mumkin.
               </p>
             </div>
             
             <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
-              <label class="cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold bg-[#00668c] hover:bg-[#005270] text-white shadow-md transition text-xs sm:text-sm">
+              <label class="admin-only hidden cursor-pointer inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold bg-[#00668c] hover:bg-[#005270] text-white shadow-md transition text-xs sm:text-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                 </svg>
@@ -1906,9 +2047,21 @@ function diffDaysFromToday(dueDateStr) {
 
       function buildInitialState() {
         return {
-          activeTab: 'dashboard',
+          activeTab: 'home',
           adminLogin: 'admin',
           adminPassword: 'admin',
+          currentRoleName: 'Kitobxon',
+          currentRolePermissions: [],
+          roles: [
+            {
+              id: 'role_librarian',
+              name: 'Kutubxonachi',
+              login: 'kutubxona',
+              password: '12345',
+              permissions: ['reservations', 'circulation', 'overdue', 'readers', 'books_manage']
+            }
+          ],
+          pendingRegistrations: [],
           loanFilter: 'all',
           reservationFilter: 'all',
           readerFilter: 'all',
@@ -2308,6 +2461,22 @@ function diffDaysFromToday(dueDateStr) {
       let categoryChartInstance = null;
 
             // ================= ADMIN CREDENTIALS MANAGEMENT =================
+      // One-time recovery migration if user forgot old password
+      try {
+        if (!localStorage.getItem('avtoyul_auth_v3_migrated')) {
+          localStorage.setItem('avtoyul_admin_auth', JSON.stringify({ login: 'admin', password: 'admin' }));
+          localStorage.setItem('avtoyul_auth_v3_migrated', '1');
+        }
+      } catch (e) {}
+
+      function hasPermission(perm) {
+        if (state.currentUserRole === 'admin') return true;
+        if (state.currentUserRole === 'staff') {
+          return Array.isArray(state.currentRolePermissions) && state.currentRolePermissions.includes(perm);
+        }
+        return false;
+      }
+
       function getAdminCredentials() {
         try {
           const raw = localStorage.getItem('avtoyul_admin_auth');
@@ -2502,6 +2671,17 @@ function getBookActiveLoanCount(bookId) {
 
       // Switch Tabs
       function switchTab(tabName) {
+        const isAdmin = state.currentUserRole === 'admin';
+        const isStaff = state.currentUserRole === 'staff';
+        const isPriv = isAdmin || isStaff;
+
+        if (isPriv && tabName === 'mycabinet') {
+          tabName = 'home';
+        }
+        if (tabName === 'digital') {
+          tabName = 'books';
+        }
+
         state.activeTab = tabName;
         saveState();
 
@@ -2513,28 +2693,29 @@ function getBookActiveLoanCount(bookId) {
           targetPanel.classList.remove('hidden');
         }
 
-        const isAdmin = state.currentUserRole === 'admin';
-        const adminTabs = ['dashboard', 'circulation', 'overdue', 'reservations', 'readers'];
-
-        // Adminga shaxsiy kabinet kerak emas: agar admin bo'lsa va tab mycabinet bo'lsa, dashboard'ga yo'naltirish
-        if (isAdmin && tabName === 'mycabinet') {
-          tabName = 'dashboard';
-          state.activeTab = 'dashboard';
-        }
+        const tabPermMap = {
+          dashboard: 'dashboard',
+          circulation: 'circulation',
+          overdue: 'overdue',
+          reservations: 'reservations',
+          readers: 'readers',
+          roles: 'superadmin'
+        };
 
         document.querySelectorAll('.nav-tab-btn').forEach(btn => {
           const tab = btn.getAttribute('data-tab');
           const isMatch = tab === tabName;
-          const isTabAdmin = adminTabs.includes(tab);
+          const reqPerm = tabPermMap[tab];
 
-          // 1. Kitobxon admin tablarini ko'rmasin
-          if (isTabAdmin && !isAdmin) {
+          if (reqPerm === 'superadmin' && !isAdmin) {
             btn.classList.add('hidden');
             return;
           }
-
-          // 2. Adminga "Mening kabinetim" tabi ko'rinmasin (faqat kitobxonga ko'rinsin)
-          if (tab === 'mycabinet' && isAdmin) {
+          if (reqPerm && reqPerm !== 'superadmin' && !hasPermission(reqPerm)) {
+            btn.classList.add('hidden');
+            return;
+          }
+          if (tab === 'mycabinet' && isPriv) {
             btn.classList.add('hidden');
             return;
           }
@@ -2593,15 +2774,16 @@ function getBookActiveLoanCount(bookId) {
         document.getElementById('navBadgeBooks').textContent = state.books.length;
         document.getElementById('navBadgeReaders').textContent = state.readers.length;
         const pendingResCount = (state.reservations || []).filter(r => r.status === 'pending' || r.status === 'ready').length;
+        const pendingRegCount = (state.pendingRegistrations || []).filter(p => p.status === 'pending').length;
         const navResBadge = document.getElementById('navBadgeReservations');
         if (navResBadge) navResBadge.textContent = pendingResCount;
         const hdrResBadge = document.getElementById('headerPendingOrdersBadge');
-        if (hdrResBadge) hdrResBadge.textContent = pendingResCount;
+        if (hdrResBadge) hdrResBadge.textContent = pendingResCount + pendingRegCount;
       }
 
       // Render Dashboard Urgent Table & Recent Loans
       function renderDashboard() {
-        const globalQuery = (document.getElementById('globalSearchInput').value || '').trim().toLowerCase();
+        const globalQuery = '';
 
         // Urgent loans: overdue or due within 3 days
         const urgentLoans = state.loans
@@ -2782,7 +2964,7 @@ function getBookActiveLoanCount(bookId) {
 
       // Render Tab 2: Circulation
       function renderCirculation() {
-        const globalQ = (document.getElementById('globalSearchInput').value || '').trim().toLowerCase();
+        const globalQ = '';
         const localQ = (document.getElementById('loanSearchInput').value || '').trim().toLowerCase();
         const combinedQ = localQ || globalQ;
 
@@ -2810,7 +2992,7 @@ function getBookActiveLoanCount(bookId) {
       // Render Tab 3: Overdue Control
       function renderOverdueControl() {
         const filterMode = document.getElementById('overdueFilterSelect').value || 'all_alerts';
-        const globalQ = (document.getElementById('globalSearchInput').value || '').trim().toLowerCase();
+        const globalQ = '';
 
         const alerts = state.loans
           .filter(l => l.status === 'active')
@@ -2899,7 +3081,7 @@ function getBookActiveLoanCount(bookId) {
 
       // Render Tab 4: Books Catalog
       function renderBooksCatalog() {
-        const globalQ = (document.getElementById('globalSearchInput').value || '').trim().toLowerCase();
+        const globalQ = '';
         const localQ = (document.getElementById('bookSearchInput').value || '').trim().toLowerCase();
         const q = localQ || globalQ;
         const catFilter = document.getElementById('bookCategoryFilter').value || 'all';
@@ -2920,7 +3102,7 @@ function getBookActiveLoanCount(bookId) {
         if (filtered.length === 0) {
           grid.innerHTML = `
             <div class="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">
-              Qidiruv bo'yicha kitoblar topilmadi. "Yangi kitob qo'shish" tugmasi orqali qo'shishingiz mumkin.
+              Tanlangan qidiruv yoki filtr bo'yicha kitoblar topilmadi.
             </div>
           `;
           return;
@@ -2963,13 +3145,13 @@ function getBookActiveLoanCount(bookId) {
                     🎧 Tinglash
                   </button>
                 </div>
-                ${!isAdmin ? `
+                ${!isStaffOrAdmin ? `
                 <button type="button" data-action="reserve-book" data-book-id="${escapeHtml(book.id)}" ${!isAvail ? 'disabled' : ''} class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold ${isAvail ? 'bg-[#00668c] text-white hover:bg-[#005270] shadow-xs' : 'bg-slate-100 text-slate-400 cursor-not-allowed'} transition">
                   ${isAvail ? '📦 Olib ketishga band qilish (Zakaz)' : 'Hozircha javonda bo‘sh nusxa yo‘q'}
                 </button>` : ''}
               </div>
 
-              ${isAdmin ? `
+              ${canManageBooks ? `
               <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <div class="flex items-center gap-1">
                   <button type="button" data-action="edit-book" data-book-id="${escapeHtml(book.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
@@ -2990,7 +3172,7 @@ function getBookActiveLoanCount(bookId) {
 
       // Render Tab 5: Readers (with Blacklist filter & actions)
       function renderReaders() {
-        const globalQ = (document.getElementById('globalSearchInput').value || '').trim().toLowerCase();
+        const globalQ = '';
         const localQ = (document.getElementById('readerSearchInput').value || '').trim().toLowerCase();
         const q = localQ || globalQ;
         const rFilter = state.readerFilter || 'all';
@@ -3119,7 +3301,7 @@ function getBookActiveLoanCount(bookId) {
       function renderDigitalLibrary() {
         const grid = document.getElementById('digitalBooksGrid');
         if (!grid) return;
-        const globalQ = (document.getElementById('globalSearchInput').value || '').trim().toLowerCase();
+        const globalQ = '';
         const filter = state.digitalFilter || 'all';
 
         const filtered = state.books.filter(b => {
@@ -3523,7 +3705,7 @@ function getBookActiveLoanCount(bookId) {
         const grid = document.getElementById('journalIssuesGrid');
         if (!grid) return;
 
-        const globalQ = (document.getElementById('globalSearchInput')?.value || '').trim().toLowerCase();
+        const globalQ = '';
         const localQ = (document.getElementById('journalSearchInput')?.value || '').trim().toLowerCase();
         const q = localQ || globalQ;
 
@@ -3646,46 +3828,89 @@ function getBookActiveLoanCount(bookId) {
         openModal('modalJournalIssue');
       }
 
-      function applyUserRole(role) {
+      function applyUserRole(role, roleName, permissions) {
         state.currentUserRole = role || 'reader';
+        if (role === 'admin') {
+          state.currentRoleName = 'Admin';
+          state.currentRolePermissions = ['*'];
+        } else if (role === 'staff') {
+          state.currentRoleName = roleName || state.currentRoleName || 'Kutubxonachi';
+          state.currentRolePermissions = permissions || state.currentRolePermissions || [];
+        } else {
+          state.currentRoleName = 'Kitobxon';
+          state.currentRolePermissions = [];
+        }
         saveState();
 
         const isAdmin = state.currentUserRole === 'admin';
+        const isStaff = state.currentUserRole === 'staff';
+        const isPriv = isAdmin || isStaff;
+
         const loginBtn = document.getElementById('btnOpenAdminLoginModal');
         const logoutBadge = document.getElementById('adminActiveBadge');
+        const changePwBtn = document.getElementById('btnOpenChangePwModal');
 
-        if (isAdmin) {
-          document.body.classList.add('is-admin-mode');
+        document.body.classList.remove('is-admin-mode', 'is-staff-mode');
+
+        if (isPriv) {
+          document.body.classList.add(isAdmin ? 'is-admin-mode' : 'is-staff-mode');
           if (loginBtn) loginBtn.classList.add('hidden');
           if (logoutBadge) {
             logoutBadge.classList.remove('hidden');
             logoutBadge.classList.add('flex');
-            const creds = getAdminCredentials();
             const hdrUsername = document.getElementById('headerAdminUsername');
-            if (hdrUsername) hdrUsername.textContent = creds.login;
-            const kpiDisp = document.getElementById('kpiAdminCurrentLoginDisplay');
-            if (kpiDisp) kpiDisp.textContent = creds.login;
+            if (hdrUsername) hdrUsername.textContent = isAdmin ? getAdminCredentials().login : state.currentRoleName;
           }
-          // Adminga "Mening kabinetim" kerak emas — darhol Boshqaruv (KPI) yoki so'nggi faol tabga o'tish
+          if (changePwBtn) {
+            changePwBtn.classList.toggle('hidden', !isAdmin);
+          }
+
+          // Control quick action buttons by permissions
+          const btnAddBook = document.getElementById('btnQuickAddBook');
+          const btnCatAddBook = document.getElementById('btnCatalogAddBook');
+          const btnAddJournal = document.getElementById('btnOpenAddJournalModal');
+          const btnQuickIssue = document.getElementById('btnQuickIssue');
+          const btnQuickReader = document.getElementById('btnQuickAddReader');
+          const btnExport = document.getElementById('btnExportCSV');
+          const btnNotif = document.getElementById('btnHeaderAdminNotifications');
+
+          if (btnAddBook) btnAddBook.classList.toggle('hidden', !hasPermission('books_manage'));
+          if (btnCatAddBook) btnCatAddBook.classList.toggle('hidden', !hasPermission('books_manage'));
+          if (btnAddJournal) btnAddJournal.classList.toggle('hidden', !hasPermission('journals_manage'));
+          if (btnQuickIssue) btnQuickIssue.classList.toggle('hidden', !hasPermission('circulation'));
+          if (btnQuickReader) btnQuickReader.classList.toggle('hidden', !hasPermission('readers'));
+          if (btnExport) btnExport.classList.toggle('hidden', !hasPermission('dashboard'));
+          if (btnNotif) {
+            btnNotif.classList.remove('hidden');
+            btnNotif.classList.add('inline-flex');
+          }
+
+          // Toggle PDF attach button inside reader modal
+          document.querySelectorAll('#readerNoPdfPlaceholder label').forEach(el => {
+            el.classList.toggle('hidden', !hasPermission('books_manage'));
+          });
+
           if (state.activeTab === 'mycabinet' || !state.activeTab) {
-            state.activeTab = 'dashboard';
+            state.activeTab = isAdmin ? 'dashboard' : (hasPermission('reservations') ? 'reservations' : 'home');
           }
         } else {
-          document.body.classList.remove('is-admin-mode');
           if (loginBtn) loginBtn.classList.remove('hidden');
           if (logoutBadge) {
             logoutBadge.classList.add('hidden');
             logoutBadge.classList.remove('flex');
           }
-
-          // If currently on an admin-only tab, redirect reader to mycabinet
-          const adminTabs = ['dashboard', 'circulation', 'overdue', 'reservations', 'readers'];
+          const btnNotif = document.getElementById('btnHeaderAdminNotifications');
+          if (btnNotif) {
+            btnNotif.classList.add('hidden');
+            btnNotif.classList.remove('inline-flex');
+          }
+          const adminTabs = ['dashboard', 'circulation', 'overdue', 'reservations', 'readers', 'roles'];
           if (adminTabs.includes(state.activeTab)) {
-            state.activeTab = 'mycabinet';
+            state.activeTab = 'home';
           }
         }
 
-        switchTab(state.activeTab || (isAdmin ? 'dashboard' : 'mycabinet'));
+        switchTab(state.activeTab || 'home');
         renderAll();
       }
 
@@ -3701,7 +3926,7 @@ function getBookActiveLoanCount(bookId) {
         const container = document.getElementById('reservationsListContainer');
         if (!container) return;
         const filter = state.reservationFilter || 'all';
-        const globalQ = (document.getElementById('globalSearchInput')?.value || '').trim().toLowerCase();
+        const globalQ = '';
 
         const list = (state.reservations || []).filter(res => {
           if (filter !== 'all' && res.status !== filter) return false;
@@ -3991,6 +4216,95 @@ function renderMyCabinet() {
         }
       }
 
+      function renderHome() {
+        const hb = document.getElementById('homeBooksCount');
+        if (hb) hb.textContent = `${(state.books || []).length} ta`;
+        const hj = document.getElementById('homeJournalsCount');
+        if (hj) hj.textContent = `${(state.journals || []).length} ta`;
+        const hv = document.getElementById('homeVisitorsCount');
+        const vc = document.getElementById('visitorCountDisplay');
+        if (hv && vc) hv.textContent = vc.textContent;
+      }
+
+      function renderPendingRegistrations() {
+        const card = document.getElementById('pendingRegistrationsCard');
+        const listEl = document.getElementById('pendingRegistrationsList');
+        const badgeEl = document.getElementById('pendingRegCountBadge');
+        if (!card || !listEl) return;
+
+        const pending = (state.pendingRegistrations || []).filter(p => p.status === 'pending');
+        if (badgeEl) badgeEl.textContent = pending.length;
+
+        if (pending.length === 0) {
+          listEl.innerHTML = `<div class="col-span-full text-xs text-amber-800/80 py-2">Hozircha tasdiqlash kutilayotgan yangi arizalar yo'q.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = pending.map(app => `
+          <div class="bg-white rounded-xl border border-amber-300 p-3.5 shadow-xs space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-slate-900">${escapeHtml(app.name)}</div>
+                <div class="text-xs font-semibold text-[#00668c]">📱 ${escapeHtml(app.phone)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Kutilmoqda</span>
+            </div>
+            <div class="text-xs text-slate-600 space-y-0.5 bg-slate-50 p-2 rounded-lg border border-slate-100">
+              <div><strong>Tashkilot:</strong> ${escapeHtml(app.org || '—')}</div>
+              <div><strong>Bo'lim:</strong> ${escapeHtml(app.dept || '—')} &bull; <strong>Lavozim:</strong> ${escapeHtml(app.pos || '—')}</div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" data-action="reject-reg" data-reg-id="${escapeHtml(app.id)}" class="px-3 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">❌ Rad etish</button>
+              <button type="button" data-action="approve-reg" data-reg-id="${escapeHtml(app.id)}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">✅ Tasdiqlash</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderRoles() {
+        const grid = document.getElementById('rolesGridContainer');
+        if (!grid) return;
+        const roles = state.roles || [];
+        const permLabels = {
+          reservations: '📦 Buyurtmalar (Zakaz)',
+          circulation: '📋 Oldi-berdi jurnali',
+          overdue: '⏰ Muddati o‘tganlar',
+          readers: '👥 Kitobxonlar & Tasdiqlash',
+          books_manage: '📚 Kitob va PDF qo‘shish',
+          journals_manage: '📰 Jurnal qo‘shish',
+          dashboard: '📊 KPI & Excel hisobot'
+        };
+
+        if (roles.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-500">Hozircha qo'shimcha rollar yaratilmagan.</div>`;
+          return;
+        }
+
+        grid.innerHTML = roles.map(role => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-[#00668c] border border-cyan-200">Xodim roli</span>
+                  <h3 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(role.name)}</h3>
+                </div>
+                <div class="text-right text-xs">
+                  <div class="text-slate-500">Login: <strong class="font-mono text-slate-900">${escapeHtml(role.login)}</strong></div>
+                  <div class="text-slate-500">Parol: <strong class="font-mono text-slate-900">${escapeHtml(role.password)}</strong></div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                ${(role.permissions || []).map(p => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">${permLabels[p] || p}</span>`).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" data-action="edit-role" data-role-id="${escapeHtml(role.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">✏️ Tahrirlash</button>
+              <button type="button" data-action="delete-role" data-role-id="${escapeHtml(role.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">🗑️ O'chirish</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
 function renderAll() {
         renderKPIs();
         renderDashboard();
@@ -3999,8 +4313,11 @@ function renderAll() {
         renderBooksCatalog();
         renderReaders();
         renderDigitalLibrary();
+        renderHome();
         renderJournalSection();
         renderReservations();
+        renderPendingRegistrations();
+        renderRoles();
         renderMyCabinet();
       }
 
@@ -4583,29 +4900,6 @@ function renderAll() {
         });
 
         // Search & Filter Inputs
-        const globalSearch = document.getElementById('globalSearchInput');
-        const btnClearGlobal = document.getElementById('btnClearGlobalSearch');
-        const searchStatus = document.getElementById('searchStatusText');
-
-        globalSearch.addEventListener('input', () => {
-          const val = globalSearch.value.trim();
-          btnClearGlobal.classList.toggle('hidden', !val);
-          if (val) {
-            searchStatus.classList.remove('hidden');
-            searchStatus.textContent = `"${val}" bo'yicha filtrланmoqda`;
-          } else {
-            searchStatus.classList.add('hidden');
-          }
-          renderAll();
-        });
-
-        btnClearGlobal.addEventListener('click', () => {
-          globalSearch.value = '';
-          btnClearGlobal.classList.add('hidden');
-          searchStatus.classList.add('hidden');
-          renderAll();
-        });
-
         document.getElementById('loanSearchInput').addEventListener('input', renderCirculation);
         document.getElementById('overdueFilterSelect').addEventListener('change', renderOverdueControl);
         document.getElementById('bookSearchInput').addEventListener('input', renderBooksCatalog);
@@ -4844,10 +5138,58 @@ function renderAll() {
               renderAll();
               showToast(`Buyurtma (${res.id}) bekor qilindi.`, 'info');
             }
+          } else if (action === 'approve-reg') {
+            const regId = actionBtn.getAttribute('data-reg-id');
+            const app = (state.pendingRegistrations || []).find(x => x.id === regId);
+            if (app) {
+              app.status = 'approved';
+              const newReader = {
+                id: 'r' + Date.now(),
+                cardNo: `K-00${state.readers.length + 1}`,
+                name: app.name,
+                group: app.group || [app.org, app.dept, app.pos].filter(Boolean).join(' • '),
+                phone: app.phone,
+                isBlacklisted: false,
+                blacklistReason: ''
+              };
+              state.readers.unshift(newReader);
+              saveState();
+              renderAll();
+              showToast(`✅ ${app.name} tasdiqlandi va Kitobxonlar ro'yxatiga (${newReader.cardNo}) qo'shildi!`, 'success');
+            }
+          } else if (action === 'reject-reg') {
+            const regId = actionBtn.getAttribute('data-reg-id');
+            const app = (state.pendingRegistrations || []).find(x => x.id === regId);
+            if (app) {
+              app.status = 'rejected';
+              saveState();
+              renderAll();
+              showToast(`❌ ${app.name} arizasi rad etildi.`, 'info');
+            }
+          } else if (action === 'edit-role') {
+            const rId = actionBtn.getAttribute('data-role-id');
+            const role = (state.roles || []).find(x => x.id === rId);
+            if (role) {
+              document.getElementById('modalRoleFormTitle').textContent = `"${role.name}" rolini tahrirlash`;
+              document.getElementById('roleFormId').value = role.id;
+              document.getElementById('roleNameInput').value = role.name;
+              document.getElementById('roleLoginInput').value = role.login;
+              document.getElementById('rolePasswordInput').value = role.password;
+              document.querySelectorAll('.role-perm-cb').forEach(cb => {
+                cb.checked = (role.permissions || []).includes(cb.value);
+              });
+              openModal('modalRoleForm');
+            }
+          } else if (action === 'delete-role') {
+            const rId = actionBtn.getAttribute('data-role-id');
+            state.roles = (state.roles || []).filter(x => x.id !== rId);
+            saveState();
+            renderAll();
+            showToast("Rol o'chirildi.", "info");
           }
         });
         // Digital Library & Reader / Audio Controls
-        document.getElementById('btnDigitalUploadQuick').addEventListener('click', () => openBookModal(null));
+        const btnDigUp = document.getElementById('btnDigitalUploadQuick'); if (btnDigUp) btnDigUp.addEventListener('click', () => openBookModal(null));
         document.getElementById('btnShowReaderTextMode').addEventListener('click', () => setReaderViewMode('text'));
         document.getElementById('btnShowReaderPdfMode').addEventListener('click', () => setReaderViewMode('pdf'));
 
@@ -5268,18 +5610,26 @@ function renderAll() {
             const currentLogin = (creds.login || 'admin').toLowerCase();
             const currentPass = creds.password || 'admin';
 
-            // Faqat haqiqiy belgilangan login va parol orqali kirish
-            const isLoginMatch = enteredLogin === currentLogin;
-            const isPassMatch = enteredPass === currentPass;
-
-            if (isLoginMatch && isPassMatch) {
-              applyUserRole('admin');
+            // 1. Check Super Admin
+            if (enteredLogin === currentLogin && enteredPass === currentPass) {
+              applyUserRole('admin', 'Admin', ['*']);
               closeModal('modalAdminLogin');
-              showToast(`Xush kelibsiz, ${creds.login}! Kutubxonachi (Admin) paneli ochildi.`, "success");
+              showToast(`Xush kelibsiz, ${creds.login}! To'liq Admin boshqaruvi ochildi.`, "success");
               switchTab('dashboard');
-            } else {
-              showToast(`Noto'g'ri login yoki parol! (Hozirgi login: ${creds.login})`, "error");
+              return;
             }
+
+            // 2. Check Kutubxonachi / Custom Roles created by Admin
+            const matchedRole = (state.roles || []).find(r => (r.login || '').toLowerCase() === enteredLogin && r.password === enteredPass);
+            if (matchedRole) {
+              applyUserRole('staff', matchedRole.name, matchedRole.permissions || []);
+              closeModal('modalAdminLogin');
+              showToast(`Xush kelibsiz, ${matchedRole.name}! Ishchi kabinetingiz ochildi.`, "success");
+              switchTab(hasPermission('reservations') ? 'reservations' : 'home');
+              return;
+            }
+
+            showToast("Noto'g'ri login yoki parol! Qayta tekshiring.", "error");
           });
         }
 
@@ -5339,7 +5689,66 @@ function renderAll() {
 
         // New Feature Events: Visitor Counter, Notifications, Reader Registration, Reserve Book, Blacklist, Filters
         const btnHdrNotif = document.getElementById('btnHeaderAdminNotifications');
-        if (btnHdrNotif) btnHdrNotif.addEventListener('click', () => switchTab('reservations'));
+        if (btnHdrNotif) btnHdrNotif.addEventListener('click', () => {
+          const pendingRegs = (state.pendingRegistrations || []).filter(p => p.status === 'pending').length;
+          const pendingRes = (state.reservations || []).filter(r => r.status === 'pending').length;
+          if (pendingRes > 0 && hasPermission('reservations')) switchTab('reservations');
+          else if (pendingRegs > 0 && hasPermission('readers')) switchTab('readers');
+          else if (hasPermission('reservations')) switchTab('reservations');
+          else switchTab('readers');
+        });
+
+        const btnAddRole = document.getElementById('btnOpenAddRoleModal');
+        if (btnAddRole) {
+          btnAddRole.addEventListener('click', () => {
+            document.getElementById('modalRoleFormTitle').textContent = "Yangi rol / xodim yaratish";
+            document.getElementById('roleFormId').value = '';
+            document.getElementById('roleNameInput').value = '';
+            document.getElementById('roleLoginInput').value = '';
+            document.getElementById('rolePasswordInput').value = '';
+            document.querySelectorAll('.role-perm-cb').forEach(cb => {
+              cb.checked = ['reservations', 'circulation', 'overdue', 'readers'].includes(cb.value);
+            });
+            openModal('modalRoleForm');
+          });
+        }
+
+        const formRole = document.getElementById('formRole');
+        if (formRole) {
+          formRole.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('roleFormId').value;
+            const name = document.getElementById('roleNameInput').value.trim();
+            const login = document.getElementById('roleLoginInput').value.trim();
+            const password = document.getElementById('rolePasswordInput').value.trim();
+            const perms = [];
+            document.querySelectorAll('.role-perm-cb:checked').forEach(cb => perms.push(cb.value));
+
+            if (!state.roles) state.roles = [];
+            if (editId) {
+              const existing = state.roles.find(x => x.id === editId);
+              if (existing) {
+                existing.name = name;
+                existing.login = login;
+                existing.password = password;
+                existing.permissions = perms;
+                showToast(`"${name}" roli yangilandi!`, 'success');
+              }
+            } else {
+              state.roles.push({
+                id: 'role_' + Date.now(),
+                name,
+                login,
+                password,
+                permissions: perms
+              });
+              showToast(`Yangi "${name}" roli (Login: ${login}) yaratildi!`, 'success');
+            }
+            saveState();
+            closeModal('modalRoleForm');
+            renderAll();
+          });
+        }
 
         const btnHdrReg = document.getElementById('btnHeaderReaderRegister');
         if (btnHdrReg) btnHdrReg.addEventListener('click', () => openModal('modalReaderRegister'));
@@ -5427,7 +5836,9 @@ function renderAll() {
             e.preventDefault();
             const name = document.getElementById('regReaderNameInput').value.trim();
             const phone = document.getElementById('regReaderPhoneInput').value.trim();
-            const group = document.getElementById('regReaderGroupInput').value.trim();
+            const org = (document.getElementById('regReaderOrgInput')?.value || '').trim();
+            const dept = (document.getElementById('regReaderDeptInput')?.value || '').trim();
+            const pos = (document.getElementById('regReaderPosInput')?.value || '').trim();
             const normPhone = normalizePhone(phone);
 
             if (!normPhone || normPhone.length < 7) {
@@ -5435,31 +5846,42 @@ function renderAll() {
               return;
             }
 
+            // Agar tasdiqlangan kitobxonlar ro'yxatida bor bo'lsa -> darhol kabinetiga kiradi
             let existing = (state.readers || []).find(r => normalizePhone(r.phone).endsWith(normPhone.slice(-9)));
             if (existing) {
               state.currentReaderId = existing.id;
               saveState();
               closeModal('modalReaderRegister');
               renderAll();
-              showToast(`Xush kelibsiz, ${existing.name}! Telefon raqamingiz orqali kirdingiz.`, 'success');
-            } else {
-              const newReader = {
-                id: 'r' + Date.now(),
-                cardNo: `K-00${state.readers.length + 1}`,
-                name,
-                group,
-                phone,
-                isBlacklisted: false,
-                blacklistReason: ''
-              };
-              state.readers.unshift(newReader);
-              state.currentReaderId = newReader.id;
-              saveState();
-              formSelfReg.reset();
-              closeModal('modalReaderRegister');
-              renderAll();
-              showToast(`✅ Tabriklaymiz, ${name}! Guvohnoma: ${newReader.cardNo}. Endi kitob band qilishingiz mumkin!`, 'success');
+              showToast(`Xush kelibsiz, ${existing.name}! Telefon raqamingiz orqali tizimga kirdingiz.`, 'success');
+              return;
             }
+
+            // Agar ariza allaqachon yuborilgan bo'lsa
+            if (!state.pendingRegistrations) state.pendingRegistrations = [];
+            const alreadyPending = state.pendingRegistrations.find(p => p.status === 'pending' && normalizePhone(p.phone).endsWith(normPhone.slice(-9)));
+            if (alreadyPending) {
+              closeModal('modalReaderRegister');
+              showToast("Sizning arizangiz allaqachon yuborilgan. Admin yoki Kutubxonachi tasdiqlashini kuting.", "info");
+              return;
+            }
+
+            state.pendingRegistrations.unshift({
+              id: 'REG-' + Date.now(),
+              name,
+              phone,
+              org,
+              dept,
+              pos,
+              group: [org, dept, pos].filter(Boolean).join(' • '),
+              createdAt: getOffsetDateStr(0),
+              status: 'pending'
+            });
+            saveState();
+            formSelfReg.reset();
+            closeModal('modalReaderRegister');
+            renderAll();
+            showToast(`📩 Arizangiz qabul qilindi! Admin yoki Kutubxonachi tasdiqlaganidan so'ng telefon raqamingiz orqali kirishingiz mumkin.`, 'success');
           });
         }
 
@@ -5487,8 +5909,8 @@ function renderAll() {
         loadState();
         initEvents();
         applyLanguage(state.currentLang || 'uz');
-        applyUserRole(state.currentUserRole || 'reader');
-        const defaultTab = state.currentUserRole === 'admin' ? (state.activeTab || 'dashboard') : 'mycabinet';
+        applyUserRole(state.currentUserRole || 'reader', state.currentRoleName, state.currentRolePermissions);
+        const defaultTab = state.currentUserRole === 'admin' ? (state.activeTab || 'dashboard') : (state.currentUserRole === 'staff' ? (state.activeTab || 'reservations') : 'home');
         switchTab(defaultTab);
       });
     })();
