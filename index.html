@@ -2977,6 +2977,22 @@ function loadState() {
       }
 
       let isPullingCloud = false;
+      let lastCloudError = '';
+      let cloudErrorShownAt = 0;
+
+      async function logCloudError(where, resp) {
+        let msg = '';
+        try { msg = resp ? `${resp.status} ${await resp.text()}` : 'network error'; } catch (e) { msg = String(e); }
+        lastCloudError = `${where}: ${msg}`;
+        console.warn('[Supabase]', lastCloudError);
+        // Admin/kutubxonachiga 60 soniyada bir marta ogohlantirish ko'rsatiladi
+        if ((state.currentUserRole === 'admin' || state.currentUserRole === 'staff') && Date.now() - cloudErrorShownAt > 60000) {
+          cloudErrorShownAt = Date.now();
+          showToast(msg.includes('42501')
+            ? "⚠️ Bulut bazasiga ruxsat yo'q (Supabase: permission denied). SQL GRANT buyrug'ini bajaring."
+            : "⚠️ Bulut bazasi bilan aloqa uzildi. Ma'lumotlar qayta yuboriladi.", 'error');
+        }
+      }
 
       async function pushAtomicRow(rowId, rowData) {
         const cfg = getCloudConfig();
@@ -2990,11 +3006,54 @@ function loadState() {
               updated_at: new Date().toISOString()
             })
           });
+          if (!resp.ok) await logCloudError('push ' + rowId, resp);
           return resp.ok;
         } catch (e) {
-          console.warn('Atomic push error:', e);
+          await logCloudError('push ' + rowId, null);
           return false;
         }
+      }
+
+      // Yuborilmay qolgan arizalar navbati (internet yoki baza xatosi bo'lsa qayta yuboriladi)
+      const UNSYNCED_REG_KEY = 'avtoyul_unsynced_regs';
+      function getUnsyncedRegs() {
+        try { return JSON.parse(localStorage.getItem(UNSYNCED_REG_KEY) || '[]') || []; } catch (e) { return []; }
+      }
+      function setUnsyncedRegs(list) {
+        try {
+          if (list.length) localStorage.setItem(UNSYNCED_REG_KEY, JSON.stringify(list));
+          else localStorage.removeItem(UNSYNCED_REG_KEY);
+        } catch (e) {}
+      }
+      async function flushUnsyncedRegs() {
+        const list = getUnsyncedRegs();
+        if (!list.length) return;
+        const left = [];
+        for (const item of list) {
+          const ok = await pushAtomicRow('reg_' + normalizePhone(item.phone).slice(-9), item);
+          if (!ok) left.push(item);
+        }
+        setUnsyncedRegs(left);
+      }
+
+      // Tasdiqlangandan keyin telefondagi kabinetni avtomatik ochish
+      function autoActivatePendingReader() {
+        let pendingPhone = '';
+        try { pendingPhone = localStorage.getItem('avtoyul_pending_phone') || ''; } catch (e) {}
+        if (!pendingPhone) return false;
+        const approved = (state.readers || []).find(r => normalizePhone(r.phone).endsWith(pendingPhone.slice(-9)));
+        if (!approved) return false;
+        state.currentReaderId = approved.id;
+        try {
+          localStorage.setItem('avtoyul_saved_reader_id', approved.id);
+          localStorage.removeItem('avtoyul_pending_phone');
+        } catch (e) {}
+        saveState();
+        if (state.currentUserRole !== 'admin' && state.currentUserRole !== 'staff') {
+          switchTab('mycabinet');
+          showToast(`🎉 ${approved.name}, arizangiz tasdiqlandi! Shaxsiy kabinetingiz ochildi.`, 'success');
+        }
+        return true;
       }
 
       async function deleteAtomicRow(rowId) {
@@ -3003,7 +3062,7 @@ function loadState() {
           await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.${encodeURIComponent(rowId)}`, {
             method: 'DELETE',
             headers: getSupabaseHeaders(cfg)
-          });
+          }).then(r => { if (!r.ok) logCloudError('delete ' + rowId, r); });
         } catch (e) {}
       }
 
@@ -3032,9 +3091,10 @@ function loadState() {
               updated_at: new Date().toISOString()
             })
           });
+          if (!resp.ok) await logCloudError('push main', resp);
           return resp.ok;
         } catch (e) {
-          console.warn('Supabase push error:', e);
+          await logCloudError('push main', null);
           return false;
         }
       }
@@ -3044,7 +3104,8 @@ function loadState() {
         if (!cfg.dbUrl || !cfg.apiKey || isPullingCloud) return false;
         isPullingCloud = true;
         try {
-          const [mainResp, regResp, resResp] = await Promise.all([
+          await flushUnsyncedRegs();
+          const [mainResp, regResp, resResp, rdrResp] = await Promise.all([
             fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.main&select=data,updated_at`, {
               method: 'GET',
               headers: getSupabaseHeaders(cfg)
@@ -3056,8 +3117,14 @@ function loadState() {
             fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.res_*&select=id,data`, {
               method: 'GET',
               headers: getSupabaseHeaders(cfg)
+            }),
+            fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.rdr_*&select=id,data`, {
+              method: 'GET',
+              headers: getSupabaseHeaders(cfg)
             })
           ]);
+
+          if (!mainResp.ok) await logCloudError('pull main', mainResp);
 
           if (mainResp.ok) {
             const rows = await mainResp.json();
@@ -3078,6 +3145,21 @@ function loadState() {
               }
             } else if (Array.isArray(rows) && rows.length === 0) {
               await pushCloudState();
+            }
+          }
+
+          // Merge atomic approved readers (rdr_*): tasdiqlangan kitobxon hech qachon yo'qolmaydi,
+          // hatto boshqa qurilma eski holat bilan "main" qatorini ustiga yozib yuborsa ham
+          if (rdrResp.ok) {
+            const rdrRows = await rdrResp.json();
+            if (Array.isArray(rdrRows)) {
+              if (!Array.isArray(state.readers)) state.readers = [];
+              for (const rw of rdrRows) {
+                const rd = rw && rw.data;
+                if (!rd || !rd.id || !rd.phone) continue;
+                const exists = state.readers.some(r => r.id === rd.id || normalizePhone(r.phone).endsWith(normalizePhone(rd.phone).slice(-9)));
+                if (!exists) state.readers.unshift(rd);
+              }
             }
           }
 
@@ -3122,8 +3204,9 @@ function loadState() {
           }
 
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          if (!silent) renderAll();
-          return true;
+          const activated = autoActivatePendingReader();
+          if (!silent || activated) renderAll();
+          return mainResp.ok;
         } catch (e) {
           console.warn('Supabase pull error:', e);
           return false;
@@ -5881,7 +5964,7 @@ function renderAll() {
         });
 
         // Delegated Action Buttons inside tables and cards
-        document.body.addEventListener('click', (e) => {
+        document.body.addEventListener('click', async (e) => {
           const actionBtn = e.target.closest('[data-action]');
           if (!actionBtn) return;
           const action = actionBtn.getAttribute('data-action');
@@ -6136,8 +6219,19 @@ function renderAll() {
             const regId = actionBtn.getAttribute('data-reg-id');
             const app = (state.pendingRegistrations || []).find(x => x.id === regId);
             if (app) {
+              const phone9 = normalizePhone(app.phone).slice(-9);
+              const already = (state.readers || []).find(r => normalizePhone(r.phone).endsWith(phone9));
+              if (already) {
+                app.status = 'approved';
+                await pushAtomicRow('rdr_' + phone9, already);
+                deleteAtomicRow('reg_' + phone9);
+                saveState();
+                await pushCloudState();
+                renderAll();
+                showToast(`${already.name} allaqachon kitobxonlar ro'yxatida (${already.cardNo}).`, 'info');
+                return;
+              }
               app.status = 'approved';
-              deleteAtomicRow('reg_' + normalizePhone(app.phone).slice(-9));
               const newReader = {
                 id: 'r' + Date.now(),
                 cardNo: `K-00${state.readers.length + 1}`,
@@ -6155,9 +6249,18 @@ function renderAll() {
                 localStorage.removeItem('avtoyul_pending_phone');
               }
               saveState();
-              pushCloudState();
               renderAll();
-              showToast(`✅ ${app.name} tasdiqlandi va Kitobxonlar ro'yxatiga (${newReader.cardNo}) qo'shildi!`, 'success');
+              // 1) Tasdiqlangan kitobxon alohida rdr_* qatoriga yoziladi (telefon shuni ko'rib kabinetni ochadi)
+              const okRdr = await pushAtomicRow('rdr_' + phone9, newReader);
+              // 2) Umumiy holat yangilanadi
+              const okMain = await pushCloudState();
+              // 3) Ariza qatori faqat kitobxon saqlangandan keyin o'chiriladi
+              if (okRdr) deleteAtomicRow('reg_' + phone9);
+              if (okRdr && okMain) {
+                showToast(`✅ ${app.name} tasdiqlandi va Kitobxonlar ro'yxatiga (${newReader.cardNo}) qo'shildi! Uning kabineti avtomatik ochiladi.`, 'success');
+              } else {
+                showToast(`⚠️ ${app.name} mahalliy tasdiqlandi, lekin bulutga yozilmadi. Supabase ruxsatlarini tekshiring.`, 'error');
+              }
             }
           } else if (action === 'reject-reg') {
             const regId = actionBtn.getAttribute('data-reg-id');
@@ -6926,12 +7029,21 @@ function renderAll() {
               return;
             }
 
+            const submitBtnReg = formSelfReg.querySelector('button[type="submit"]');
+            if (submitBtnReg) { submitBtnReg.disabled = true; submitBtnReg.classList.add('opacity-60'); }
+            const unlockReg = () => { if (submitBtnReg) { submitBtnReg.disabled = false; submitBtnReg.classList.remove('opacity-60'); } };
+
+            // Avval bulutdagi eng so'nggi holatni olamiz (tasdiqlangan kitobxonlar shu yerda)
+            await pullCloudState(true);
+
             // 1. Agar allaqachon tasdiqlangan kitobxon bo'lsa -> darhol o'zining shaxsiy kabinetiga kiradi
             let existing = (state.readers || []).find(r => normalizePhone(r.phone).endsWith(normPhone.slice(-9)));
             if (existing) {
               state.currentReaderId = existing.id;
               try { localStorage.removeItem('avtoyul_pending_phone'); } catch (err) {}
+              try { localStorage.setItem('avtoyul_saved_reader_id', existing.id); } catch (err) {}
               saveState();
+              unlockReg();
               closeModal('modalReaderRegister');
               switchTab('mycabinet');
               renderAll();
@@ -6951,12 +7063,15 @@ function renderAll() {
               alreadyPending.pos = pos;
               alreadyPending.group = [org, dept, pos].filter(Boolean).join(' • ');
               saveState();
-              await pushAtomicRow('reg_' + normPhone.slice(-9), alreadyPending);
-              await pushCloudState();
+              const okUpd = await pushAtomicRow('reg_' + normPhone.slice(-9), alreadyPending);
+              if (!okUpd) setUnsyncedRegs(getUnsyncedRegs().filter(x => !normalizePhone(x.phone).endsWith(normPhone.slice(-9))).concat([alreadyPending]));
+              unlockReg();
               closeModal('modalReaderRegister');
               switchTab('mycabinet');
               renderAll();
-              showToast("Arizangiz yangilandi! Admin yoki Kutubxonachi tasdiqlaganidan so'ng kabinetingiz avtomatik ochiladi.", "info");
+              showToast(okUpd
+                ? "Arizangiz yangilandi! Admin yoki Kutubxonachi tasdiqlaganidan so'ng kabinetingiz avtomatik ochiladi."
+                : "⚠️ Ariza serverga yetib bormadi. Sahifa ochiq tursa, avtomatik qayta yuboriladi.", okUpd ? "info" : "warning");
               return;
             }
 
@@ -6971,18 +7086,24 @@ function renderAll() {
               createdAt: getOffsetDateStr(0),
               status: 'pending'
             };
-            await pullCloudState(true);
             if (!state.pendingRegistrations) state.pendingRegistrations = [];
             state.pendingRegistrations.unshift(newApp);
             saveState();
-            await pushAtomicRow('reg_' + normPhone.slice(-9), newApp);
-            await pushCloudState();
+            // Faqat alohida reg_* qatori yoziladi: oddiy foydalanuvchi "main" qatorini qayta yozmaydi,
+            // aks holda u boshqalarning ma'lumotlarini eski nusxa bilan o'chirib yuborishi mumkin
+            const okNew = await pushAtomicRow('reg_' + normPhone.slice(-9), newApp);
+            if (!okNew) setUnsyncedRegs(getUnsyncedRegs().concat([newApp]));
+            unlockReg();
             formSelfReg.reset();
             closeModal('modalReaderRegister');
             switchTab('mycabinet');
             renderAll();
-            sendTelegramAlert(`📩 <b>Yangi ro\x27yxatdan o\x27tish arizasi!</b>\n👤 ${name}\n📱 ${phone}\n🏢 ${org} • ${dept} • ${pos}`);
-            showToast(`📩 Arizangiz Admin va Kutubxonachiga yuborildi! Tasdiqlangach "${name}" kabineti avtomatik ochiladi.`, 'success');
+            if (okNew) {
+              sendTelegramAlert(`📩 <b>Yangi ro\x27yxatdan o\x27tish arizasi!</b>\n👤 ${name}\n📱 ${phone}\n🏢 ${org} • ${dept} • ${pos}`);
+              showToast(`📩 Arizangiz Admin va Kutubxonachiga yuborildi! Tasdiqlangach "${name}" kabineti avtomatik ochiladi.`, 'success');
+            } else {
+              showToast("⚠️ Ariza serverga yetib bormadi (internet yoki server xatosi). Sahifa ochiq tursa, avtomatik qayta yuboriladi.", 'warning');
+            }
           });
         }
 
