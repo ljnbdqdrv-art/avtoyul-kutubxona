@@ -3137,7 +3137,7 @@ function loadState() {
           showToast("Bu hisobga biriktirilgan rol topilmadi. Admin bilan bog'laning.", 'error');
           return false;
         }
-        pushCloudState();
+        pushCloudState().then(() => migrateLocalPdfsToCloud());
         return true;
       }
 
@@ -4437,6 +4437,103 @@ function renderReaders() {
         return null;
       }
 
+      // ================= BULUTDA SAQLASH (Supabase Storage) =================
+      // PDF va audio fayllar umumiy omborga yuklanadi, shunda ular hamma qurilmada ochiladi.
+      const STORAGE_BUCKET = 'kutubxona-files';
+      const MAX_UPLOAD_MB = 50;
+
+      function canManageMedia() {
+        return isStaffSession() && (state.currentUserRole === 'admin' || hasPermission('books_manage') || hasPermission('journals_manage'));
+      }
+
+      async function uploadMediaToCloud(key, file, opts) {
+        const quiet = opts && opts.quiet;
+        if (!file) return null;
+        if (!canManageMedia()) {
+          if (!quiet) showToast("Faylni bulutga faqat tizimga kirgan xodim yuklay oladi.", 'warning');
+          return null;
+        }
+        if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+          showToast(`"${shortenFileName(file.name || 'fayl')}" juda katta (${(file.size / 1048576).toFixed(1)} MB). Eng ko'pi ${MAX_UPLOAD_MB} MB.`, 'error');
+          return null;
+        }
+        await refreshStaffSession();
+        const nameExt = ((file.name || '').match(/\.[a-z0-9]{1,5}$/i) || [''])[0].toLowerCase();
+        const ext = nameExt || ((file.type || '').includes('pdf') ? '.pdf' : ((file.type || '').includes('wav') ? '.wav' : ''));
+        const path = `${String(key).replace(/[^a-zA-Z0-9_-]/g, '_')}_${Date.now()}${ext}`;
+        if (!quiet) showToast(`☁️ "${shortenFileName(file.name || 'fayl')}" bulutga yuklanmoqda...`, 'info');
+        try {
+          const resp = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${path}`, {
+            method: 'POST',
+            headers: {
+              'apikey': SUPABASE_KEY,
+              'Authorization': 'Bearer ' + staffSession.access_token,
+              'Content-Type': file.type || 'application/octet-stream',
+              'x-upsert': 'true',
+              'cache-control': '86400'
+            },
+            body: file
+          });
+          if (!resp.ok) {
+            await logCloudError('upload ' + path, resp);
+            showToast(`⚠️ "${shortenFileName(file.name || 'fayl')}" bulutga yuklanmadi. Fayl faqat shu kompyuterda ko'rinadi.`, 'error');
+            return null;
+          }
+          return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
+        } catch (e) {
+          showToast("Internet bilan aloqa yo'q — fayl bulutga yuklanmadi.", 'error');
+          return null;
+        }
+      }
+
+      function getItemPdfUrl(key, item) {
+        return mediaBlobStore[key + '_pdf'] || (item && item.pdfUrl) || null;
+      }
+      function getItemAudioUrl(key, item) {
+        return mediaBlobStore[key + '_audio'] || (item && item.audioUrl) || null;
+      }
+
+      // Avvalgi versiyada faqat shu kompyuterga (IndexedDB) saqlangan PDF'larni bulutga ko'chirish
+      async function migrateLocalPdfsToCloud() {
+        if (!canManageMedia()) return;
+        let db, keys = [];
+        try {
+          db = await openAppDB();
+          if (!db) return;
+          keys = await new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).getAllKeys();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+          });
+        } catch (e) { return; }
+        const todo = [];
+        for (const key of keys) {
+          if (!String(key).endsWith('_pdf')) continue;
+          const base = String(key).slice(0, -4);
+          const item = base.startsWith('journal_')
+            ? (state.journals || []).find(x => x.id === base.slice(8))
+            : (state.books || []).find(x => x.id === base);
+          if (item && !item.pdfUrl) todo.push({ key, base, item });
+        }
+        if (!todo.length) return;
+        showToast(`☁️ Shu kompyuterdagi ${todo.length} ta PDF bulutga ko'chirilmoqda...`, 'info');
+        let done = 0;
+        for (const t of todo) {
+          const rec = await getFilePermanently(t.key);
+          if (!rec) continue;
+          const blob = rec instanceof Blob ? rec : new Blob([rec.data], { type: rec.type || 'application/pdf' });
+          const file = new File([blob], rec.name || (t.base + '.pdf'), { type: blob.type || 'application/pdf' });
+          const url = await uploadMediaToCloud(t.base + '_pdf', file, { quiet: true });
+          if (url) { t.item.pdfUrl = url; done++; }
+        }
+        if (done) {
+          saveState();
+          await pushCloudState();
+          renderAll();
+          showToast(`✅ ${done} ta PDF bulutga ko'chirildi — endi hamma qurilmada ochiladi.`, 'success');
+        }
+      }
 
       let currentReaderBookId = null;
       let currentReaderFontSize = 16;
@@ -4451,8 +4548,8 @@ function renderReaders() {
         const filter = state.digitalFilter || 'all';
 
         const filtered = state.books.filter(b => {
-          if (filter === 'pdf' && !b.hasEbook && !mediaBlobStore[b.id + '_pdf'] && !b.ebookText) return false;
-          if (filter === 'audio' && !b.hasAudio && !mediaBlobStore[b.id + '_audio'] && !b.ebookText) return false;
+          if (filter === 'pdf' && !b.hasEbook && !getItemPdfUrl(b.id, b) && !b.ebookText) return false;
+          if (filter === 'audio' && !b.hasAudio && !getItemAudioUrl(b.id, b) && !b.ebookText) return false;
           if (!globalQ) return true;
           return `${b.title} ${b.author} ${b.code} ${b.category}`.toLowerCase().includes(globalQ);
         });
@@ -4466,8 +4563,8 @@ function renderReaders() {
         }
 
         grid.innerHTML = filtered.map(book => {
-          const hasCustomPdf = Boolean(mediaBlobStore[book.id + '_pdf']);
-          const hasCustomAudio = Boolean(mediaBlobStore[book.id + '_audio']);
+          const hasCustomPdf = Boolean(getItemPdfUrl(book.id, book));
+          const hasCustomAudio = Boolean(getItemAudioUrl(book.id, book));
           const snippet = (book.ebookText || "Ushbu kitob uchun elektron mutolaa va audio tinglash imkoniyati mavjud.").slice(0, 120) + '...';
           const safeDigitalPdf = shortenFileName(book.pdfName || 'Elektron matn', 22);
           const safeDigitalAudio = shortenFileName(book.audioName || 'Audio', 16);
@@ -4560,10 +4657,25 @@ function renderReaders() {
             iframe.src = pdfUrl;
             iframe.classList.remove('hidden');
             noPdf.classList.add('hidden');
+            // Telefonlarda PDF ichki oynada ko'rinmasligi mumkin — alohida ochish tugmasi
+            let openLink = document.getElementById('readerPdfOpenLink');
+            if (!openLink) {
+              openLink = document.createElement('a');
+              openLink.id = 'readerPdfOpenLink';
+              openLink.target = '_blank';
+              openLink.rel = 'noopener';
+              openLink.className = 'block text-center my-2 px-4 py-2 rounded-lg text-xs font-bold bg-[#00668c] text-white hover:bg-[#005270]';
+              openLink.textContent = "📄 PDF'ni to'liq ekranda ochish";
+              iframe.parentNode.insertBefore(openLink, iframe);
+            }
+            openLink.href = pdfUrl;
+            openLink.classList.remove('hidden');
           } else {
             iframe.src = 'about:blank';
             iframe.classList.add('hidden');
             noPdf.classList.remove('hidden');
+            const oldLink = document.getElementById('readerPdfOpenLink');
+            if (oldLink) oldLink.classList.add('hidden');
           }
         } else {
           pdfView.classList.add('hidden');
@@ -4724,7 +4836,7 @@ function renderReaders() {
         document.getElementById('audioPlayerBookTitle').textContent = book.title;
         document.getElementById('audioPlayerBookAuthor').textContent = `${book.author} (${book.code})`;
 
-        const audioUrl = mediaBlobStore[book.id + '_audio'];
+        const audioUrl = getItemAudioUrl(book.id, book);
         const html5Audio = document.getElementById('html5AudioElement');
         const ttsGroup = document.getElementById('ttsControlsGroup');
         const modeBadge = document.getElementById('audioPlayerModeBadge');
@@ -4890,8 +5002,8 @@ function renderReaders() {
         }
 
         grid.innerHTML = filtered.map(item => {
-          const hasCustomPdf = Boolean(mediaBlobStore['journal_' + item.id + '_pdf']);
-          const hasCustomAudio = Boolean(mediaBlobStore['journal_' + item.id + '_audio']);
+          const hasCustomPdf = Boolean(getItemPdfUrl('journal_' + item.id, item));
+          const hasCustomAudio = Boolean(getItemAudioUrl('journal_' + item.id, item));
           const qName = item.quarter ? `${item.quarter}-chorak` : "Maxsus son";
 
           const safePdfDisplay = shortenFileName(item.pdfName || 'Elektron PDF', 26);
@@ -6139,7 +6251,7 @@ function renderAll() {
         });
 
         // Form 2: Add / Edit Book submit
-        document.getElementById('formBook').addEventListener('submit', (e) => {
+        document.getElementById('formBook').addEventListener('submit', async (e) => {
           e.preventDefault();
           const editId = document.getElementById('bookFormId').value;
           const title = document.getElementById('bookTitleInput').value.trim();
@@ -6171,12 +6283,15 @@ function renderAll() {
               if (bookPdfUrlVal) existing.pdfUrl = bookPdfUrlVal;
               if (pdfFile) {
                 mediaBlobStore[existing.id + '_pdf'] = URL.createObjectURL(pdfFile);
-                saveFilePermanently(existing.id + '_pdf', pdfFile);
+                const pUrl = await uploadMediaToCloud(existing.id + '_pdf', pdfFile);
+                if (pUrl) existing.pdfUrl = pUrl; else saveFilePermanently(existing.id + '_pdf', pdfFile);
                 existing.pdfName = pdfFile.name;
                 existing.hasEbook = true;
               }
               if (audioFile) {
                 mediaBlobStore[existing.id + '_audio'] = URL.createObjectURL(audioFile);
+                const aUrl = await uploadMediaToCloud(existing.id + '_audio', audioFile);
+                if (aUrl) existing.audioUrl = aUrl;
                 existing.audioName = audioFile.name;
                 existing.hasAudio = true;
               }
@@ -6202,9 +6317,14 @@ function renderAll() {
             };
             if (pdfFile) {
               mediaBlobStore[newBookObj.id + '_pdf'] = URL.createObjectURL(pdfFile);
-              saveFilePermanently(newBookObj.id + '_pdf', pdfFile);
+              const pUrl = await uploadMediaToCloud(newBookObj.id + '_pdf', pdfFile);
+              if (pUrl) newBookObj.pdfUrl = pUrl; else saveFilePermanently(newBookObj.id + '_pdf', pdfFile);
             }
-            if (audioFile) mediaBlobStore[newBookObj.id + '_audio'] = URL.createObjectURL(audioFile);
+            if (audioFile) {
+              mediaBlobStore[newBookObj.id + '_audio'] = URL.createObjectURL(audioFile);
+              const aUrl = await uploadMediaToCloud(newBookObj.id + '_audio', audioFile);
+              if (aUrl) newBookObj.audioUrl = aUrl;
+            }
             state.books.unshift(newBookObj);
             showToast(`"${title}" kutubxona va elektron bazaga qo'shildi!`, 'success');
           }
@@ -6413,7 +6533,7 @@ function renderAll() {
               document.getElementById('audioPlayerBookTitle').textContent = `${item.issueNumber}: ${item.title}`;
               document.getElementById('audioPlayerBookAuthor').textContent = `"Yillar va yo'llar" jurnali (${item.year})`;
 
-              const audioUrl = mediaBlobStore['journal_' + item.id + '_audio'];
+              const audioUrl = getItemAudioUrl('journal_' + item.id, item);
               const html5Audio = document.getElementById('html5AudioElement');
               const ttsGroup = document.getElementById('ttsControlsGroup');
               const modeBadge = document.getElementById('audioPlayerModeBadge');
@@ -6782,6 +6902,11 @@ function renderAll() {
           book.audioName = file.name;
           book.hasAudio = true;
           saveState();
+          if (canManageMedia()) {
+            uploadMediaToCloud(currentAudioBookId + '_audio', file).then(url => {
+              if (url) { book.audioUrl = url; saveState(); pushCloudState(); showToast('☁️ Audio bulutga saqlandi — hamma qurilmada eshitiladi.', 'success'); }
+            });
+          }
           startAudioPlayerForBook(currentAudioBookId);
           renderAll();
           showToast(`"${file.name}" audio kitobi yuklandi va ijro etilmoqda!`, 'success');
@@ -6860,6 +6985,11 @@ function renderAll() {
               book.audioName = `Gemini AI (${voiceName} • ${modelName})`;
               book.hasAudio = true;
               saveState();
+              if (canManageMedia()) {
+                fetch(wavUrl).then(r => r.blob()).then(blob => uploadMediaToCloud(book.id + '_audio', new File([blob], book.id + '_gemini.wav', { type: 'audio/wav' }))).then(url => {
+                  if (url) { book.audioUrl = url; saveState(); pushCloudState(); }
+                });
+              }
 
               const resBox = document.getElementById('geminiTtsResultBox');
               resBox.classList.remove('hidden');
@@ -6915,7 +7045,7 @@ function renderAll() {
         });
 
         // Form Journal Issue Submit
-        document.getElementById('formJournalIssue').addEventListener('submit', (e) => {
+        document.getElementById('formJournalIssue').addEventListener('submit', async (e) => {
           e.preventDefault();
           const editId = document.getElementById('journalIssueEditId').value;
           const year = document.getElementById('journalYearInput').value.trim() || '2026';
@@ -6941,22 +7071,30 @@ function renderAll() {
               if (pdfUrlVal) existing.pdfUrl = pdfUrlVal;
               if (pdfFile) {
                 mediaBlobStore['journal_' + existing.id + '_pdf'] = URL.createObjectURL(pdfFile);
-                saveFilePermanently('journal_' + existing.id + '_pdf', pdfFile);
+                const pUrl = await uploadMediaToCloud('journal_' + existing.id + '_pdf', pdfFile);
+                if (pUrl) existing.pdfUrl = pUrl; else saveFilePermanently('journal_' + existing.id + '_pdf', pdfFile);
                 existing.pdfName = pdfFile.name;
               }
               if (audioFile) {
                 mediaBlobStore['journal_' + existing.id + '_audio'] = URL.createObjectURL(audioFile);
+                const aUrl = await uploadMediaToCloud('journal_' + existing.id + '_audio', audioFile);
+                if (aUrl) existing.audioUrl = aUrl;
                 existing.audioName = audioFile.name;
               }
               showToast(`"Yillar va yo'llar" (${year}, ${issueNumber}) yangilandi!`, 'success');
             }
           } else {
             const newId = 'j' + Date.now();
+            let newPdfCloud = '', newAudioCloud = '';
             if (pdfFile) {
               mediaBlobStore['journal_' + newId + '_pdf'] = URL.createObjectURL(pdfFile);
-              saveFilePermanently('journal_' + newId + '_pdf', pdfFile);
+              newPdfCloud = await uploadMediaToCloud('journal_' + newId + '_pdf', pdfFile) || '';
+              if (!newPdfCloud) saveFilePermanently('journal_' + newId + '_pdf', pdfFile);
             }
-            if (audioFile) mediaBlobStore['journal_' + newId + '_audio'] = URL.createObjectURL(audioFile);
+            if (audioFile) {
+              mediaBlobStore['journal_' + newId + '_audio'] = URL.createObjectURL(audioFile);
+              newAudioCloud = await uploadMediaToCloud('journal_' + newId + '_audio', audioFile) || '';
+            }
             
             if (!state.journals) state.journals = [];
             state.journals.unshift({
@@ -6967,7 +7105,8 @@ function renderAll() {
               title,
               datePublished,
               pdfName: pdfFile ? pdfFile.name : (pdfUrlVal ? 'Onlayn PDF havola' : 'Elektron PDF'),
-              pdfUrl: pdfUrlVal,
+              pdfUrl: newPdfCloud || pdfUrlVal,
+              audioUrl: newAudioCloud,
               audioName: audioFile ? audioFile.name : "Google o'zbekcha diktor",
               summary: content ? content.slice(0, 160) + '...' : `Yangi O'zbekistonda yillar va yo'llar sohaviy jurnali, ${year}-yil, ${issueNumber}.`,
               content: content || `${title}\n\nYangi O'zbekistonda yillar va yo'llar sohaviy jurnali.`
@@ -6989,7 +7128,16 @@ function renderAll() {
             if (!file || !currentReaderBookId) return;
             const url = URL.createObjectURL(file);
             mediaBlobStore[currentReaderBookId + '_pdf'] = url;
-            await saveFilePermanently(currentReaderBookId + '_pdf', file);
+            const cloudPdf = await uploadMediaToCloud(currentReaderBookId + '_pdf', file);
+            if (!cloudPdf) await saveFilePermanently(currentReaderBookId + '_pdf', file);
+            const targetItem = currentReaderBookId.startsWith('journal_')
+              ? (state.journals || []).find(x => x.id === currentReaderBookId.replace('journal_', ''))
+              : (state.books || []).find(x => x.id === currentReaderBookId);
+            if (cloudPdf && targetItem) {
+              targetItem.pdfUrl = cloudPdf;
+              saveState();
+              pushCloudState();
+            }
 
             // Update metadata if book or journal
             if (currentReaderBookId.startsWith('journal_')) {
@@ -7146,7 +7294,7 @@ function renderAll() {
                 showToast("Bu hisobga biriktirilgan rol topilmadi. Admin bilan bog'laning.", "error");
                 return;
               }
-              pushCloudState();
+              pushCloudState().then(() => migrateLocalPdfsToCloud());
               closeModal('modalAdminLogin');
               document.getElementById('adminPasswordInput').value = '';
               if (state.currentUserRole === 'admin') {
