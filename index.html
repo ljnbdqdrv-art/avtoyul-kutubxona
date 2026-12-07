@@ -439,6 +439,9 @@
           <button type="button" id="btnSwitchReaderAccount" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/15 text-white hover:bg-white/25 border border-white/20 transition">
             🔄 Kirish / Almashtirish
           </button>
+          <button type="button" id="btnReaderLogout" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 text-white/80 hover:bg-white/20 border border-white/10 transition">
+            🚪 Chiqish
+          </button>
         </div>
 
         <!-- Guvohnoma (ID) kiritish formasi (agar o'zgartirmoqchi bo'lsa) -->
@@ -446,17 +449,17 @@
           <div class="flex items-center gap-1.5 mb-1.5">
             <span class="w-6 h-6 rounded-md bg-[#00668c] text-white flex items-center justify-center text-xs font-black">👤</span>
             <label class="text-xs font-black text-[#00668c] uppercase tracking-wide">
-              Guvohnoma (ID) yoki Telefon:
+              Shaxsiy kirish kodi:
             </label>
           </div>
           <form id="formReaderAuth" class="space-y-2">
-            <input id="inputReaderCardAuth" type="text" placeholder="Masalan: K-001 yoki telefon raqam" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 focus:border-[#00668c] rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:outline-none transition" />
+            <input id="inputReaderCardAuth" type="text" placeholder="Masalan: ABCDE-23456" autocomplete="off" class="w-full px-3 py-2 bg-slate-50 border-2 border-slate-300 focus:border-[#00668c] rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:outline-none transition" />
             <button type="submit" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-[#00668c] hover:bg-[#005270] text-white transition shadow-sm">
               Kabinetimni ochish
             </button>
           </form>
           <p class="text-[10px] text-slate-500 mt-1 leading-tight">
-            🔒 Shaxsiy ma'lumotlar himoyalangan — faqat o'z guvohnoma raqamingiz bo'yicha ma'lumotlarni ko'rishingiz mumkin.
+            🔒 Kirish kodini kutubxonachidan oling. Ro'yxatdan shu qurilmada o'tgan bo'lsangiz, kod shart emas — kabinetingiz o'zi ochiladi.
           </p>
         </div>
       </div>
@@ -1203,10 +1206,10 @@
         </div>
 
         <div class="pt-2 border-t border-slate-100">
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Yangi Admin Logini *</label>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Login (o'zgarmaydi)</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">👤</span>
-            <input id="inputNewAdminLogin" type="text" required placeholder="Yangi login kiriting (Masalan: kutubxonachi)" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+            <input id="inputNewAdminLogin" type="text" readonly placeholder="admin" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
           </div>
         </div>
 
@@ -1214,7 +1217,7 @@
           <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Yangi Admin Paroli *</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">🔑</span>
-            <input id="inputNewAdminPass" type="password" required placeholder="Yangi maxfiy parol kiriting" class="w-full pl-9 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+            <input id="inputNewAdminPass" type="password" required minlength="8" placeholder="Kamida 8 ta belgi" class="w-full pl-9 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
             <button type="button" id="btnToggleNewPassEye" title="Parolni ko'rsatish / yashirish" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700">
               <span id="eyeIconNewPass">👁️</span>
             </button>
@@ -1237,7 +1240,7 @@
             Bekor qilish
           </button>
           <button type="submit" class="px-5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270] shadow-sm transition">
-            💾 Yangi Login & Parolni saqlash
+            💾 Yangi parolni saqlash
           </button>
         </div>
       </form>
@@ -1461,7 +1464,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Kirish Paroli *</label>
-            <input id="rolePasswordInput" type="text" required placeholder="Masalan: 12345" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+            <input id="rolePasswordInput" type="password" required autocomplete="new-password" placeholder="Kamida 8 ta belgi" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
           </div>
         </div>
 
@@ -2217,8 +2220,6 @@ function diffDaysFromToday(dueDateStr) {
           activeTab: 'home',
           currentReaderId: null,
           visitorCount: 1248,
-          adminLogin: 'admin',
-          adminPassword: 'admin',
           currentRoleName: 'Kitobxon',
           currentRolePermissions: [],
           roles: [
@@ -2226,7 +2227,6 @@ function diffDaysFromToday(dueDateStr) {
               id: 'role_librarian',
               name: 'Kutubxonachi',
               login: 'kutubxona',
-              password: '12345',
               permissions: ['reservations', 'circulation', 'overdue', 'readers', 'books_manage', 'journals_manage']
             }
           ],
@@ -2659,13 +2659,13 @@ function diffDaysFromToday(dueDateStr) {
       }let state = buildInitialState();
       let categoryChartInstance = null;
 
-            // ================= ADMIN CREDENTIALS MANAGEMENT =================
-      // One-time recovery migration if user forgot old password
+            // ================= XODIM HISOBI (parollar faylda saqlanmaydi) =================
+      // Eski versiyalardan qolgan ochiq parollarni brauzer xotirasidan o'chirish
       try {
-        if (!localStorage.getItem('avtoyul_auth_v3_migrated')) {
-          localStorage.setItem('avtoyul_admin_auth', JSON.stringify({ login: 'admin', password: 'admin' }));
-          localStorage.setItem('avtoyul_auth_v3_migrated', '1');
-        }
+        localStorage.removeItem('avtoyul_admin_auth');
+        localStorage.removeItem('avtoyul_auth_v3_migrated');
+        localStorage.removeItem('avtoyul_pending_phone');
+        localStorage.removeItem('avtoyul_saved_reader_id');
       } catch (e) {}
 
       function hasPermission(perm) {
@@ -2677,36 +2677,18 @@ function diffDaysFromToday(dueDateStr) {
       }
 
       function getAdminCredentials() {
-        try {
-          const raw = localStorage.getItem('avtoyul_admin_auth');
-          if (raw) {
-            const p = JSON.parse(raw);
-            if (p && p.login && p.password) return p;
-          }
-        } catch (e) {}
-        if (state && state.adminLogin && state.adminPassword) {
-          return { login: state.adminLogin, password: state.adminPassword };
-        }
-        return { login: 'admin', password: 'admin' };
+        // Parol endi faqat Supabase Auth'da saqlanadi; bu yerda faqat ko'rsatish uchun login qaytariladi
+        return { login: (typeof staffSession !== 'undefined' && staffSession && staffSession.login) || 'admin' };
       }
 
-      function setAdminCredentials(login, password) {
-        const creds = { login: (login || 'admin').trim(), password: (password || 'admin').trim() };
-        try {
-          localStorage.setItem('avtoyul_admin_auth', JSON.stringify(creds));
-        } catch (e) {}
-        if (state) {
-          state.adminLogin = creds.login;
-          state.adminPassword = creds.password;
-          saveState();
-        }
+      function setAdminCredentials(login) {
         const disp = document.getElementById('displayCurrentAdminLogin');
-        if (disp) disp.textContent = creds.login;
+        if (disp) disp.textContent = login;
         const kpiDisp = document.getElementById('kpiAdminCurrentLoginDisplay');
-        if (kpiDisp) kpiDisp.textContent = creds.login;
+        if (kpiDisp) kpiDisp.textContent = login;
         const hdrUsername = document.getElementById('headerAdminUsername');
-        if (hdrUsername) hdrUsername.textContent = creds.login;
-        return creds;
+        if (hdrUsername) hdrUsername.textContent = login;
+        return { login };
       }
 
       function setupPasswordToggle(btnId, inputId, iconId) {
@@ -2921,20 +2903,18 @@ function loadState() {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.books) && Array.isArray(parsed.loans) && Array.isArray(parsed.readers)) {
               state = Object.assign(buildInitialState(), parsed);
-              const pendingPhone = localStorage.getItem('avtoyul_pending_phone');
-              if (pendingPhone) {
-                const approvedReader = state.readers.find(r => normalizePhone(r.phone).endsWith(pendingPhone.slice(-9)));
-                if (approvedReader) {
-                  state.currentReaderId = approvedReader.id;
-                  localStorage.setItem('avtoyul_saved_reader_id', approvedReader.id);
-                  localStorage.removeItem('avtoyul_pending_phone');
-                }
-              }
-              const savedReaderId = localStorage.getItem('avtoyul_saved_reader_id');
-              if (savedReaderId && state.readers.some(r => r.id === savedReaderId)) {
-                state.currentReaderId = savedReaderId;
-              } else {
-                state.currentReaderId = null;
+              // Eski versiyadan qolgan parollarni olib tashlash
+              delete state.adminLogin;
+              delete state.adminPassword;
+              if (Array.isArray(state.roles)) state.roles = state.roles.map(r => { const c = Object.assign({}, r); delete c.password; return c; });
+              // Xodim sessiyasi bo'lmasa — brauzerda hech qanday maxfiy ma'lumot saqlanmaydi.
+              // Kitobxon kabineti har safar serverdan (maxfiy kalit bilan) qayta olinadi.
+              if (!isStaffSession()) {
+                state.currentUserRole = 'reader';
+                state.currentRoleName = 'Kitobxon';
+                state.currentRolePermissions = [];
+                stripPrivateState();
+                if (state.activeTab && ['dashboard','circulation','overdue','reservations','readers','blacklist','roles'].includes(state.activeTab)) state.activeTab = 'home';
               }
               if (Array.isArray(state.roles)) {
                 const libRole = state.roles.find(r => r.id === 'role_librarian');
@@ -2950,11 +2930,22 @@ function loadState() {
         }
       }
 
-            // ================= SUPABASE REAL-TIME CLOUD SYNC (ATOMIC ROWS) =================
+      // ================= SUPABASE: XAVFSIZ BULUT SINXRONIZATSIYASI =================
+      // Tuzilish:
+      //  • "public" qatori  — ochiq katalog (kitoblar, jurnallar, havolalar). Hamma o'qiy oladi, faqat xodim yozadi.
+      //  • "main" qatori    — to'liq ma'lumot (kitobxonlar, telefonlar, oldi-berdi). Faqat tizimga kirgan xodim.
+      //  • reg_* / res_* / rdr_* — arizalar, buyurtmalar, tasdiqlangan kitobxonlar. Faqat xodim o'qiydi.
+      //  • Kitobxon o'z kabinetini faqat o'ziga tegishli maxfiy kalit bilan (RPC orqali) oladi.
       const SUPABASE_URL = 'https://ykckksxgnufjylnayxtx.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_3dpkhfYKuj8Te32ifJ1xAQ_UgbB_IWg';
+      // Xodim logini (masalan "admin") Supabase Auth email manziliga shu shablon bo'yicha aylantiriladi.
+      // Gmail'da "+" belgisidan keyingi qism e'tiborga olinmaydi, xatlar asosiy pochtaga keladi.
+      const STAFF_EMAIL_TEMPLATE = 'ljnbdqdrv+{login}@gmail.com';
       const DEFAULT_TG_BOT_TOKEN = '';
       const DEFAULT_TG_CHAT_ID = '';
+      const STAFF_SESSION_KEY = 'avtoyul_staff_session';
+      const READER_SECRET_KEY = 'avtoyul_reader_secret';
+      const UNSYNCED_REG_KEY = 'avtoyul_unsynced_regs';
 
       function getCloudConfig() {
         return {
@@ -2965,18 +2956,197 @@ function loadState() {
         };
       }
 
+      // ---------- Xodim sessiyasi (Supabase Auth) ----------
+      let staffSession = null;
+      try { staffSession = JSON.parse(localStorage.getItem(STAFF_SESSION_KEY) || 'null'); } catch (e) { staffSession = null; }
+
+      function saveStaffSession(s) {
+        staffSession = s || null;
+        try {
+          if (staffSession) localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(staffSession));
+          else localStorage.removeItem(STAFF_SESSION_KEY);
+        } catch (e) {}
+      }
+
+      function isStaffSession() {
+        return !!(staffSession && staffSession.access_token);
+      }
+
+      function isStaffRole() {
+        return state.currentUserRole === 'admin' || state.currentUserRole === 'staff';
+      }
+
+      function normalizeLogin(login) {
+        return String(login || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      }
+
+      function loginToEmail(login) {
+        const raw = String(login || '').trim().toLowerCase();
+        if (raw.includes('@')) return raw;
+        return STAFF_EMAIL_TEMPLATE.replace('{login}', normalizeLogin(raw));
+      }
+
+      function sessionFromAuthResponse(data, login) {
+        return {
+          access_token: data.access_token,
+          refresh_token: data.refresh_token,
+          expires_at: Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600),
+          email: (data.user && data.user.email) || loginToEmail(login),
+          login: login || (staffSession && staffSession.login) || ''
+        };
+      }
+
+      async function staffSignIn(login, password) {
+        try {
+          const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: loginToEmail(login), password })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.access_token) {
+            const msg = String(data.error_description || data.msg || data.message || data.error || '');
+            return { ok: false, error: msg, notConfirmed: /confirm/i.test(msg) };
+          }
+          return { ok: true, session: sessionFromAuthResponse(data, normalizeLogin(login) || login) };
+        } catch (e) {
+          return { ok: false, error: 'network' };
+        }
+      }
+
+      let refreshInFlight = null;
+      async function refreshStaffSession(force) {
+        if (!isStaffSession()) return false;
+        const now = Math.floor(Date.now() / 1000);
+        if (!force && staffSession.expires_at && staffSession.expires_at - 90 > now) return true;
+        if (refreshInFlight) return refreshInFlight;
+        refreshInFlight = (async () => {
+          try {
+            const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+              method: 'POST',
+              headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ refresh_token: staffSession.refresh_token })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.access_token) {
+              // Faqat server rad etsa sessiyani o'chiramiz (internet uzilsa emas)
+              if (resp.status >= 400 && resp.status < 500) saveStaffSession(null);
+              return false;
+            }
+            saveStaffSession(sessionFromAuthResponse(data, staffSession && staffSession.login));
+            return true;
+          } catch (e) {
+            return false;
+          } finally {
+            setTimeout(() => { refreshInFlight = null; }, 0);
+          }
+        })();
+        return refreshInFlight;
+      }
+
       function getSupabaseHeaders(cfg, extra) {
         const h = {
-          'apikey': cfg.apiKey,
+          'apikey': (cfg && cfg.apiKey) || SUPABASE_KEY,
           'Content-Type': 'application/json'
         };
-        if (cfg.apiKey && cfg.apiKey.startsWith('eyJ')) {
-          h['Authorization'] = 'Bearer ' + cfg.apiKey;
+        if (isStaffSession()) {
+          h['Authorization'] = 'Bearer ' + staffSession.access_token;
         }
         return Object.assign(h, extra || {});
       }
 
+      async function fetchStaffProfile() {
+        if (!isStaffSession()) return null;
+        try {
+          const email = encodeURIComponent(staffSession.email || '');
+          const resp = await fetch(`${SUPABASE_URL}/rest/v1/kutubxona_staff?email=eq.${email}&select=email,login,role_id`, {
+            headers: getSupabaseHeaders()
+          });
+          if (!resp.ok) return null;
+          const rows = await resp.json();
+          return Array.isArray(rows) && rows[0] ? rows[0] : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function applyStaffProfile(profile) {
+        if (!profile) return false;
+        if (staffSession) {
+          staffSession.login = profile.login || staffSession.login;
+          saveStaffSession(staffSession);
+        }
+        if (profile.role_id === 'admin') {
+          applyUserRole('admin', 'Admin', ['*']);
+          return true;
+        }
+        const role = (state.roles || []).find(r => r.id === profile.role_id);
+        if (!role) return false;
+        applyUserRole('staff', role.name, role.permissions || []);
+        return true;
+      }
+
+      // Ochiq rejimda brauzerda maxfiy ma'lumot qolmasligi uchun
+      function stripPrivateState() {
+        state.readers = [];
+        state.loans = [];
+        state.reservations = [];
+        state.pendingRegistrations = [];
+        state.roles = [];
+        state.currentReaderId = null;
+        delete state.adminLogin;
+        delete state.adminPassword;
+      }
+
+      async function staffSignOut() {
+        const token = staffSession && staffSession.access_token;
+        saveStaffSession(null);
+        if (token) {
+          try {
+            await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+              method: 'POST',
+              headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + token }
+            });
+          } catch (e) {}
+        }
+        staffDataLoaded = false;
+        stripPrivateState();
+        state.currentUserRole = 'reader';
+        saveState();
+      }
+
+      async function initStaffAuthOnLoad() {
+        if (!isStaffSession()) return false;
+        const ok = await refreshStaffSession();
+        if (!ok && !isStaffSession()) {
+          stripPrivateState();
+          applyUserRole('reader');
+          showToast("Xodim sessiyasi tugagan. Iltimos, qaytadan tizimga kiring.", 'warning');
+          return false;
+        }
+        const profile = await fetchStaffProfile();
+        if (!profile) {
+          await staffSignOut();
+          applyUserRole('reader');
+          return false;
+        }
+        await pullCloudState(true);
+        if (!applyStaffProfile(profile)) {
+          await staffSignOut();
+          applyUserRole('reader');
+          showToast("Bu hisobga biriktirilgan rol topilmadi. Admin bilan bog'laning.", 'error');
+          return false;
+        }
+        pushCloudState();
+        return true;
+      }
+
+      // ---------- Umumiy yordamchilar ----------
       let isPullingCloud = false;
+      let pullPromise = null;
+      // Xodim rejimida bazadan to'liq ma'lumot muvaffaqiyatli yuklanmaguncha hech narsa yozilmaydi
+      // (aks holda bo'sh holat bazadagi ma'lumotlarni o'chirib yuborishi mumkin)
+      let staffDataLoaded = false;
       let lastCloudError = '';
       let cloudErrorShownAt = 0;
 
@@ -2985,16 +3155,115 @@ function loadState() {
         try { msg = resp ? `${resp.status} ${await resp.text()}` : 'network error'; } catch (e) { msg = String(e); }
         lastCloudError = `${where}: ${msg}`;
         console.warn('[Supabase]', lastCloudError);
-        // Admin/kutubxonachiga 60 soniyada bir marta ogohlantirish ko'rsatiladi
-        if ((state.currentUserRole === 'admin' || state.currentUserRole === 'staff') && Date.now() - cloudErrorShownAt > 60000) {
+        if (isStaffRole() && Date.now() - cloudErrorShownAt > 60000) {
           cloudErrorShownAt = Date.now();
-          showToast(msg.includes('42501')
-            ? "⚠️ Bulut bazasiga ruxsat yo'q (Supabase: permission denied). SQL GRANT buyrug'ini bajaring."
-            : "⚠️ Bulut bazasi bilan aloqa uzildi. Ma'lumotlar qayta yuboriladi.", 'error');
+          showToast(msg.includes('42501') || msg.startsWith('401') || msg.startsWith('403')
+            ? "⚠️ Bulut bazasiga yozishga ruxsat yo'q. Qaytadan tizimga kirib ko'ring."
+            : "⚠️ Bulut bazasi bilan aloqa uzildi. Ma'lumotlar keyinroq qayta yuboriladi.", 'error');
         }
       }
 
+      async function callRpc(name, args) {
+        try {
+          if (isStaffSession()) await refreshStaffSession();
+          const resp = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+            method: 'POST',
+            headers: getSupabaseHeaders(),
+            body: JSON.stringify(args || {})
+          });
+          const text = await resp.text();
+          let data = null;
+          try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+          if (!resp.ok) {
+            const msg = (data && (data.message || data.hint)) || text || String(resp.status);
+            console.warn('[Supabase rpc]', name, resp.status, msg);
+            return { ok: false, status: resp.status, error: String(msg) };
+          }
+          return { ok: true, data };
+        } catch (e) {
+          return { ok: false, status: 0, error: 'network' };
+        }
+      }
+
+      async function sha256Hex(text) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function generateReaderSecret() {
+        const bytes = new Uint8Array(24);
+        crypto.getRandomValues(bytes);
+        return btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function generateAccessCode() {
+        const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        const bytes = new Uint8Array(10);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes).map(b => alphabet[b % alphabet.length]).join('');
+      }
+
+      function normalizeAccessCode(code) {
+        const c = String(code || '').trim();
+        // Kutubxonachi beradigan qisqa kod: katta harflarga o'tkazamiz, bo'shliq va chiziqchalarni olib tashlaymiz
+        if (c.replace(/[\s-]/g, '').length <= 12) return c.replace(/[\s-]/g, '').toUpperCase();
+        return c;
+      }
+
+      function getReaderSecret() {
+        try { return localStorage.getItem(READER_SECRET_KEY) || ''; } catch (e) { return ''; }
+      }
+      function setReaderSecret(secret) {
+        try {
+          if (secret) localStorage.setItem(READER_SECRET_KEY, secret);
+          else localStorage.removeItem(READER_SECRET_KEY);
+        } catch (e) {}
+      }
+
+      function getUnsyncedRegs() {
+        try { return JSON.parse(localStorage.getItem(UNSYNCED_REG_KEY) || '[]') || []; } catch (e) { return []; }
+      }
+      function setUnsyncedRegs(list) {
+        try {
+          if (list.length) localStorage.setItem(UNSYNCED_REG_KEY, JSON.stringify(list));
+          else localStorage.removeItem(UNSYNCED_REG_KEY);
+        } catch (e) {}
+      }
+      async function flushUnsyncedRegs() {
+        const list = getUnsyncedRegs();
+        if (!list.length) return;
+        const left = [];
+        for (const item of list) {
+          const r = await callRpc('kutubxona_register', { p_secret: item.secret, p_app: item.app });
+          if (!r.ok && r.status === 0) left.push(item);
+        }
+        setUnsyncedRegs(left);
+      }
+
+      function showInfoDialog(title, html) {
+        const old = document.getElementById('avtoyulInfoDialog');
+        if (old) old.remove();
+        const wrap = document.createElement('div');
+        wrap.id = 'avtoyulInfoDialog';
+        wrap.className = 'fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4';
+        wrap.innerHTML = `
+          <div class="bg-white text-slate-900 rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3 bg-[#0b253c] text-white font-bold text-sm">${escapeHtml(title)}</div>
+            <div class="p-5 text-sm space-y-3">${html}</div>
+            <div class="px-5 pb-4 flex justify-end">
+              <button type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#00668c] text-white hover:bg-[#005270]" data-info-close>Yopish</button>
+            </div>
+          </div>`;
+        wrap.addEventListener('click', (ev) => {
+          if (ev.target === wrap || ev.target.hasAttribute('data-info-close')) wrap.remove();
+        });
+        document.body.appendChild(wrap);
+      }
+
+      // ---------- Faqat xodim uchun yozish ----------
       async function pushAtomicRow(rowId, rowData) {
+        if (!isStaffSession()) return false;
+        await refreshStaffSession();
         const cfg = getCloudConfig();
         try {
           const resp = await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?on_conflict=id`, {
@@ -3014,61 +3283,54 @@ function loadState() {
         }
       }
 
-      // Yuborilmay qolgan arizalar navbati (internet yoki baza xatosi bo'lsa qayta yuboriladi)
-      const UNSYNCED_REG_KEY = 'avtoyul_unsynced_regs';
-      function getUnsyncedRegs() {
-        try { return JSON.parse(localStorage.getItem(UNSYNCED_REG_KEY) || '[]') || []; } catch (e) { return []; }
-      }
-      function setUnsyncedRegs(list) {
-        try {
-          if (list.length) localStorage.setItem(UNSYNCED_REG_KEY, JSON.stringify(list));
-          else localStorage.removeItem(UNSYNCED_REG_KEY);
-        } catch (e) {}
-      }
-      async function flushUnsyncedRegs() {
-        const list = getUnsyncedRegs();
-        if (!list.length) return;
-        const left = [];
-        for (const item of list) {
-          const ok = await pushAtomicRow('reg_' + normalizePhone(item.phone).slice(-9), item);
-          if (!ok) left.push(item);
-        }
-        setUnsyncedRegs(left);
-      }
-
-      // Tasdiqlangandan keyin telefondagi kabinetni avtomatik ochish
-      function autoActivatePendingReader() {
-        let pendingPhone = '';
-        try { pendingPhone = localStorage.getItem('avtoyul_pending_phone') || ''; } catch (e) {}
-        if (!pendingPhone) return false;
-        const approved = (state.readers || []).find(r => normalizePhone(r.phone).endsWith(pendingPhone.slice(-9)));
-        if (!approved) return false;
-        state.currentReaderId = approved.id;
-        try {
-          localStorage.setItem('avtoyul_saved_reader_id', approved.id);
-          localStorage.removeItem('avtoyul_pending_phone');
-        } catch (e) {}
-        saveState();
-        if (state.currentUserRole !== 'admin' && state.currentUserRole !== 'staff') {
-          switchTab('mycabinet');
-          showToast(`🎉 ${approved.name}, arizangiz tasdiqlandi! Shaxsiy kabinetingiz ochildi.`, 'success');
-        }
-        return true;
-      }
-
       async function deleteAtomicRow(rowId) {
+        if (!isStaffSession()) return false;
+        await refreshStaffSession();
         const cfg = getCloudConfig();
         try {
-          await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.${encodeURIComponent(rowId)}`, {
+          const resp = await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.${encodeURIComponent(rowId)}`, {
             method: 'DELETE',
             headers: getSupabaseHeaders(cfg)
-          }).then(r => { if (!r.ok) logCloudError('delete ' + rowId, r); });
-        } catch (e) {}
+          });
+          if (!resp.ok) logCloudError('delete ' + rowId, resp);
+          return resp.ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function sanitizeRolesForCloud(roles) {
+        return (roles || []).map(r => {
+          const copy = Object.assign({}, r);
+          delete copy.password;
+          return copy;
+        });
+      }
+
+      function buildPublicSnapshot() {
+        const activeByBook = {};
+        (state.loans || []).forEach(l => {
+          if (l.status === 'active') activeByBook[l.bookId] = (activeByBook[l.bookId] || 0) + 1;
+        });
+        return {
+          books: state.books,
+          journals: state.journals,
+          usefulLinks: state.usefulLinks,
+          activeByBook,
+          visitorCount: state.visitorCount || 1248,
+          updatedAt: Date.now()
+        };
       }
 
       async function pushCloudState() {
+        // Oddiy foydalanuvchi umumiy bazaga hech qachon yozmaydi
+        if (!isStaffSession() || !isStaffRole()) return false;
+        if (!staffDataLoaded) {
+          console.warn('[Supabase] push skipped: staff data not loaded yet');
+          return false;
+        }
+        await refreshStaffSession();
         const cfg = getCloudConfig();
-        if (!cfg.dbUrl || !cfg.apiKey) return false;
         try {
           const payload = {
             books: state.books,
@@ -3078,7 +3340,7 @@ function loadState() {
             reservations: state.reservations,
             pendingRegistrations: state.pendingRegistrations,
             usefulLinks: state.usefulLinks,
-            roles: state.roles,
+            roles: sanitizeRolesForCloud(state.roles),
             visitorCount: state.visitorCount || 1248,
             updatedAt: Date.now()
           };
@@ -3091,122 +3353,203 @@ function loadState() {
               updated_at: new Date().toISOString()
             })
           });
-          if (!resp.ok) await logCloudError('push main', resp);
-          return resp.ok;
+          if (!resp.ok) {
+            await logCloudError('push main', resp);
+            return false;
+          }
+          const pub = await callRpc('kutubxona_publish', { p_public: buildPublicSnapshot() });
+          if (!pub.ok) console.warn('[Supabase] public snapshot:', pub.error);
+          return true;
         } catch (e) {
           await logCloudError('push main', null);
           return false;
         }
       }
 
+      // ---------- Kitobxon kabineti (maxfiy kalit orqali) ----------
+      async function refreshReaderCabinet() {
+        const secret = getReaderSecret();
+        if (!secret) {
+          state.currentReaderId = null;
+          state.readers = [];
+          state.loans = [];
+          state.reservations = [];
+          state.myApplication = null;
+          return false;
+        }
+        const r = await callRpc('kutubxona_my_cabinet', { p_secret: secret });
+        if (!r.ok || !r.data) return false;
+        const c = r.data;
+        if (c.status === 'approved' && c.reader) {
+          const wasLoggedIn = state.currentReaderId === c.reader.id;
+          state.readers = [c.reader];
+          state.loans = Array.isArray(c.loans) ? c.loans : [];
+          state.reservations = Array.isArray(c.reservations) ? c.reservations : [];
+          state.currentReaderId = c.reader.id;
+          state.myApplication = null;
+          if (!wasLoggedIn && state.hadPendingApplication) {
+            state.hadPendingApplication = false;
+            switchTab('mycabinet');
+            showToast(`🎉 ${c.reader.name}, arizangiz tasdiqlandi! Shaxsiy kabinetingiz ochildi.`, 'success');
+          }
+          return !wasLoggedIn;
+        }
+        state.currentReaderId = null;
+        state.readers = [];
+        state.loans = [];
+        state.reservations = [];
+        if (c.status === 'pending' || c.status === 'rejected') {
+          state.myApplication = Object.assign({}, c.application || {}, { status: c.status });
+          state.hadPendingApplication = c.status === 'pending';
+        } else {
+          state.myApplication = null;
+        }
+        return false;
+      }
+
       async function pullCloudState(silent) {
+        // Oldingi yuklash tugashini kutib, keyin yangisini boshlaymiz (o'tkazib yubormaymiz)
+        while (pullPromise) {
+          try { await pullPromise; } catch (e) {}
+        }
+        pullPromise = pullCloudStateInner(silent);
+        try {
+          return await pullPromise;
+        } finally {
+          pullPromise = null;
+        }
+      }
+
+      async function pullCloudStateInner(silent) {
         const cfg = getCloudConfig();
-        if (!cfg.dbUrl || !cfg.apiKey || isPullingCloud) return false;
         isPullingCloud = true;
         try {
+          if (isStaffSession()) {
+            const okAuth = await refreshStaffSession();
+            if (!okAuth && !isStaffSession()) {
+              stripPrivateState();
+              applyUserRole('reader');
+              showToast("Xodim sessiyasi tugadi. Qaytadan tizimga kiring.", 'warning');
+            }
+          }
+
+          // ===== Xodim rejimi: to'liq ma'lumot =====
+          if (isStaffSession() && isStaffRole()) {
+            const [mainResp, regResp, resResp, rdrResp, pubResp] = await Promise.all([
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.main&select=data,updated_at`, { headers: getSupabaseHeaders(cfg) }),
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.reg_*&select=id,data`, { headers: getSupabaseHeaders(cfg) }),
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.res_*&select=id,data`, { headers: getSupabaseHeaders(cfg) }),
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.rdr_*&select=id,data`, { headers: getSupabaseHeaders(cfg) }),
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.public&select=data`, { headers: getSupabaseHeaders(cfg) })
+            ]);
+
+            if (!mainResp.ok) await logCloudError('pull main', mainResp);
+
+            if (mainResp.ok) {
+              const rows = await mainResp.json();
+              if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+                const data = rows[0].data;
+                if (Array.isArray(data.books)) state.books = data.books;
+                if (Array.isArray(data.readers)) state.readers = data.readers;
+                if (Array.isArray(data.loans)) state.loans = data.loans;
+                if (Array.isArray(data.journals)) state.journals = data.journals;
+                if (Array.isArray(data.reservations)) state.reservations = data.reservations;
+                if (Array.isArray(data.pendingRegistrations)) state.pendingRegistrations = data.pendingRegistrations;
+                if (Array.isArray(data.usefulLinks)) state.usefulLinks = data.usefulLinks;
+                if (Array.isArray(data.roles)) state.roles = sanitizeRolesForCloud(data.roles);
+                staffDataLoaded = true;
+              } else if (Array.isArray(rows) && rows.length === 0) {
+                staffDataLoaded = true;
+                await pushCloudState();
+              }
+            }
+
+            if (pubResp.ok) {
+              const prow = await pubResp.json();
+              const vc = prow && prow[0] && prow[0].data && Number(prow[0].data.visitorCount);
+              if (vc && vc > (state.visitorCount || 0)) {
+                state.visitorCount = vc;
+                updateVisitorDisplay(vc);
+              }
+            }
+
+            if (rdrResp.ok) {
+              const rdrRows = await rdrResp.json();
+              if (Array.isArray(rdrRows)) {
+                if (!Array.isArray(state.readers)) state.readers = [];
+                for (const rw of rdrRows) {
+                  const rd = rw && rw.data;
+                  if (!rd || !rd.id || !rd.phone) continue;
+                  const ex = state.readers.find(r => r.id === rd.id || normalizePhone(r.phone).endsWith(normalizePhone(rd.phone).slice(-9)));
+                  if (!ex) state.readers.unshift(rd);
+                  else if (rd.secretHash && !ex.secretHash) ex.secretHash = rd.secretHash;
+                }
+              }
+            }
+
+            if (regResp.ok) {
+              const regRows = await regResp.json();
+              if (Array.isArray(regRows)) {
+                if (!Array.isArray(state.pendingRegistrations)) state.pendingRegistrations = [];
+                for (const rr of regRows) {
+                  const item = rr && rr.data;
+                  if (!item || !item.phone) continue;
+                  const np = normalizePhone(item.phone).slice(-9);
+                  // Ariza egasi allaqachon shu kalit bilan kitobxon bo'lsa — ariza qatori ortiqcha
+                  const sameKeyReader = (state.readers || []).some(r => normalizePhone(r.phone).endsWith(np) && item.secretHash && r.secretHash === item.secretHash);
+                  if (sameKeyReader && item.status === 'pending') {
+                    deleteAtomicRow(rr.id);
+                    continue;
+                  }
+                  const idx = state.pendingRegistrations.findIndex(p => p.id === item.id || normalizePhone(p.phone).endsWith(np));
+                  if (idx === -1) {
+                    state.pendingRegistrations.unshift(item);
+                  } else if (state.pendingRegistrations[idx].status === 'pending' || item.status === 'pending') {
+                    state.pendingRegistrations[idx] = item;
+                  }
+                }
+              }
+            }
+
+            if (resResp.ok) {
+              const resRows = await resResp.json();
+              if (Array.isArray(resRows)) {
+                if (!Array.isArray(state.reservations)) state.reservations = [];
+                for (const rs of resRows) {
+                  const item = rs && rs.data;
+                  if (!item || !item.id) continue;
+                  if (!state.reservations.some(x => x.id === item.id)) state.reservations.unshift(item);
+                }
+              }
+            }
+
+            saveState();
+            if (!silent) renderAll();
+            return mainResp.ok;
+          }
+
+          // ===== Ochiq rejim: faqat katalog + o'z kabineti =====
           await flushUnsyncedRegs();
-          const [mainResp, regResp, resResp, rdrResp] = await Promise.all([
-            fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.main&select=data,updated_at`, {
-              method: 'GET',
-              headers: getSupabaseHeaders(cfg)
-            }),
-            fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.reg_*&select=id,data`, {
-              method: 'GET',
-              headers: getSupabaseHeaders(cfg)
-            }),
-            fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.res_*&select=id,data`, {
-              method: 'GET',
-              headers: getSupabaseHeaders(cfg)
-            }),
-            fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.rdr_*&select=id,data`, {
-              method: 'GET',
-              headers: getSupabaseHeaders(cfg)
-            })
-          ]);
-
-          if (!mainResp.ok) await logCloudError('pull main', mainResp);
-
-          if (mainResp.ok) {
-            const rows = await mainResp.json();
-            if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
-              const data = rows[0].data;
+          const pubResp = await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.public&select=data`, { headers: getSupabaseHeaders(cfg) });
+          if (pubResp.ok) {
+            const rows = await pubResp.json();
+            const data = rows && rows[0] && rows[0].data;
+            if (data) {
               if (Array.isArray(data.books)) state.books = data.books;
-              if (Array.isArray(data.readers)) state.readers = data.readers;
-              if (Array.isArray(data.loans)) state.loans = data.loans;
               if (Array.isArray(data.journals)) state.journals = data.journals;
-              if (Array.isArray(data.reservations)) state.reservations = data.reservations;
-              if (Array.isArray(data.pendingRegistrations)) state.pendingRegistrations = data.pendingRegistrations;
               if (Array.isArray(data.usefulLinks)) state.usefulLinks = data.usefulLinks;
-              if (Array.isArray(data.roles)) state.roles = data.roles;
-              if (typeof data.visitorCount === 'number' && data.visitorCount > (state.visitorCount || 0)) {
-                state.visitorCount = data.visitorCount;
-                localStorage.setItem('avtoyul_visitor_count', String(state.visitorCount));
-                updateVisitorDisplay(state.visitorCount);
-              }
-            } else if (Array.isArray(rows) && rows.length === 0) {
-              await pushCloudState();
-            }
-          }
-
-          // Merge atomic approved readers (rdr_*): tasdiqlangan kitobxon hech qachon yo'qolmaydi,
-          // hatto boshqa qurilma eski holat bilan "main" qatorini ustiga yozib yuborsa ham
-          if (rdrResp.ok) {
-            const rdrRows = await rdrResp.json();
-            if (Array.isArray(rdrRows)) {
-              if (!Array.isArray(state.readers)) state.readers = [];
-              for (const rw of rdrRows) {
-                const rd = rw && rw.data;
-                if (!rd || !rd.id || !rd.phone) continue;
-                const exists = state.readers.some(r => r.id === rd.id || normalizePhone(r.phone).endsWith(normalizePhone(rd.phone).slice(-9)));
-                if (!exists) state.readers.unshift(rd);
+              state.publicActiveByBook = data.activeByBook || {};
+              const vc = Number(data.visitorCount);
+              if (vc && vc > (state.visitorCount || 0)) {
+                state.visitorCount = vc;
+                updateVisitorDisplay(vc);
               }
             }
           }
-
-          // Merge atomic pending registrations (reg_*) so they are NEVER lost
-          if (regResp.ok) {
-            const regRows = await regResp.json();
-            if (Array.isArray(regRows)) {
-              if (!Array.isArray(state.pendingRegistrations)) state.pendingRegistrations = [];
-              for (const rr of regRows) {
-                const item = rr && rr.data;
-                if (!item || !item.phone) continue;
-                const np = normalizePhone(item.phone).slice(-9);
-                const alreadyApproved = (state.readers || []).some(r => normalizePhone(r.phone).endsWith(np));
-                if (alreadyApproved) {
-                  deleteAtomicRow(rr.id);
-                  continue;
-                }
-                const idx = state.pendingRegistrations.findIndex(p => p.id === item.id || normalizePhone(p.phone).endsWith(np));
-                if (idx === -1) {
-                  state.pendingRegistrations.unshift(item);
-                } else if (state.pendingRegistrations[idx].status === 'pending') {
-                  state.pendingRegistrations[idx] = item;
-                }
-              }
-            }
-          }
-
-          // Merge atomic reservations (res_*)
-          if (resResp.ok) {
-            const resRows = await resResp.json();
-            if (Array.isArray(resRows)) {
-              if (!Array.isArray(state.reservations)) state.reservations = [];
-              for (const rs of resRows) {
-                const item = rs && rs.data;
-                if (!item || !item.id) continue;
-                const idx = state.reservations.findIndex(x => x.id === item.id);
-                if (idx === -1) {
-                  state.reservations.unshift(item);
-                }
-              }
-            }
-          }
-
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          const activated = autoActivatePendingReader();
+          const activated = await refreshReaderCabinet();
+          saveState();
           if (!silent || activated) renderAll();
-          return mainResp.ok;
+          return pubResp.ok;
         } catch (e) {
           console.warn('Supabase pull error:', e);
           return false;
@@ -3232,7 +3575,7 @@ function loadState() {
       }
 
 function isAuthorizedUser() {
-        if (state.currentUserRole === 'admin' || state.currentUserRole === 'staff') return true;
+        if (isStaffRole()) return true;
         if (state.currentReaderId && (state.readers || []).some(r => r.id === state.currentReaderId)) {
           return true;
         }
@@ -3243,12 +3586,8 @@ function isAuthorizedUser() {
         saveState();
         await pushCloudState();
       }
-
 function saveState() {
         try {
-          if (state && state.currentReaderId) {
-            localStorage.setItem('avtoyul_saved_reader_id', state.currentReaderId);
-          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           // Ignore storage errors in sandboxed context
@@ -3334,18 +3673,27 @@ function saveState() {
         try {
           let count = parseInt(state.visitorCount || localStorage.getItem('avtoyul_visitor_count') || '1248', 10);
           if (isNaN(count) || count < 1) count = 1248;
-          if (!sessionStorage.getItem('avtoyul_visited_session')) {
-            count += 1;
-            state.visitorCount = count;
-            localStorage.setItem('avtoyul_visitor_count', String(count));
-            sessionStorage.setItem('avtoyul_visited_session', '1');
-            saveState();
-          }
           updateVisitorDisplay(count);
+          if (!sessionStorage.getItem('avtoyul_visited_session')) {
+            sessionStorage.setItem('avtoyul_visited_session', '1');
+            // Hisoblagich serverda xavfsiz funksiya orqali oshiriladi
+            callRpc('kutubxona_visit', {}).then(r => {
+              const v = r.ok ? Number(r.data) : 0;
+              if (v > 0) {
+                state.visitorCount = v;
+                try { localStorage.setItem('avtoyul_visitor_count', String(v)); } catch (e) {}
+                updateVisitorDisplay(v);
+                saveState();
+              }
+            });
+          }
         } catch (e) {}
       }
 
 function getBookActiveLoanCount(bookId) {
+        if (!isStaffRole()) {
+          return Number((state.publicActiveByBook || {})[bookId] || 0);
+        }
         return state.loans.filter(l => l.bookId === bookId && l.status === 'active').length;
       }
 
@@ -3990,6 +4338,7 @@ function renderReaders() {
               </td>
               <td class="py-3.5 px-4 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5">
+                  <button type="button" data-action="gen-reader-code" data-reader-id="${escapeHtml(reader.id)}" title="Kitobxonga shaxsiy kabinetga kirish kodini berish" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${reader.secretHash ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-800 border border-amber-200'} hover:bg-slate-200 transition">🔑 Kod</button>
                   ${isBl
                     ? `<button type="button" data-action="unblacklist-reader" data-reader-id="${escapeHtml(reader.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">✅ Chiqarish</button>`
                     : `<button type="button" data-action="issue-to-reader" data-reader-id="${escapeHtml(reader.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">Kitob berish</button>
@@ -4832,9 +5181,13 @@ function renderReaders() {
           showToast(`⚠️ Diqqat! "${book.title}" kitobi hozircha kutubxona javonida mavjud emas (barcha nusxalari qo'lda). Qaytarilganidan so'ng olib ketishingiz yoki elektron/audio shaklidan foydalanishingiz mumkin.`, "warning");
           return;
         }
-        const pendingPhone = localStorage.getItem('avtoyul_pending_phone');
-        if (pendingPhone && !(state.readers || []).some(r => normalizePhone(r.phone).endsWith(pendingPhone.slice(-9)))) {
+        if (!state.currentReaderId && state.myApplication && state.myApplication.status === 'pending') {
           showToast("⏳ Ro'yxatdan o'tish arizangiz hali Admin yoki Kutubxonachi tomonidan tasdiqlanmagan. Tasdiqlanganidan so'ng buyurtma bera olasiz!", "warning");
+          return;
+        }
+        if (!state.currentReaderId) {
+          showToast("Kitob buyurtma qilish uchun avval ro'yxatdan o'ting yoki kirish kodingiz bilan kabinetingizga kiring.", "info");
+          openModal('modalReaderRegister');
           return;
         }
         const readers = state.readers || [];
@@ -4896,20 +5249,7 @@ function renderReaders() {
 function renderMyCabinet() {
         const readers = state.readers || [];
         const pendingBanner = document.getElementById('myCabinetPendingRegAlert');
-        const pendingPhoneCheck = localStorage.getItem('avtoyul_pending_phone');
-
-        // Auto-activate if pending phone was approved in Supabase
-        if (pendingPhoneCheck) {
-          const approvedMatch = readers.find(r => normalizePhone(r.phone).endsWith(pendingPhoneCheck.slice(-9)));
-          if (approvedMatch) {
-            state.currentReaderId = approvedMatch.id;
-            try {
-              localStorage.setItem('avtoyul_saved_reader_id', approvedMatch.id);
-              localStorage.removeItem('avtoyul_pending_phone');
-            } catch (err) {}
-            saveState();
-          }
-        }
+        const myApp = state.myApplication || null;
 
         let currentReader = state.currentReaderId ? readers.find(r => r.id === state.currentReaderId) : null;
 
@@ -4931,14 +5271,16 @@ function renderMyCabinet() {
           document.getElementById('myCabinetReturnedCount').textContent = '0 ta';
           document.getElementById('navBadgeMyCabinet').textContent = 'Kirish';
 
-          if (pendingPhoneCheck) {
-            const pendApp = (state.pendingRegistrations || []).find(p => p.status === 'pending' && normalizePhone(p.phone).endsWith(pendingPhoneCheck.slice(-9)));
-            if (pendApp && pendingBanner) {
-              pendingBanner.classList.remove('hidden');
-              const pTitle = document.getElementById('myCabinetPendingTitle');
-              const pDesc = document.getElementById('myCabinetPendingDesc');
-              if (pTitle) pTitle.textContent = `${pendApp.name} — Arizangiz tasdiqlanishini kutmoqda`;
-              if (pDesc) pDesc.textContent = `Telefon: ${pendApp.phone} • ${pendApp.group}. Admin yoki Kutubxonachi tasdiqlashi bilan shaxsiy kabinetingiz avtomatik ochiladi.`;
+          if (myApp && pendingBanner) {
+            pendingBanner.classList.remove('hidden');
+            const pTitle = document.getElementById('myCabinetPendingTitle');
+            const pDesc = document.getElementById('myCabinetPendingDesc');
+            if (myApp.status === 'rejected') {
+              if (pTitle) pTitle.textContent = `${myApp.name || ''} — Arizangiz rad etildi`;
+              if (pDesc) pDesc.textContent = "Ma'lumotlarni tekshirib, qayta ro'yxatdan o'ting yoki kutubxonachiga murojaat qiling.";
+            } else {
+              if (pTitle) pTitle.textContent = `${myApp.name || ''} — Arizangiz tasdiqlanishini kutmoqda`;
+              if (pDesc) pDesc.textContent = `Telefon: ${myApp.phone || ''} • ${myApp.group || ''}. Admin yoki Kutubxonachi tasdiqlashi bilan shaxsiy kabinetingiz avtomatik ochiladi.`;
             }
           } else if (pendingBanner) {
             pendingBanner.classList.add('hidden');
@@ -5302,7 +5644,7 @@ function renderMyCabinet() {
                 </div>
                 <div class="text-right text-xs">
                   <div class="text-slate-500">Login: <strong class="font-mono text-slate-900">${escapeHtml(role.login)}</strong></div>
-                  <div class="text-slate-500">Parol: <strong class="font-mono text-slate-900">${escapeHtml(role.password)}</strong></div>
+                  <div class="text-slate-500">Parol: <strong class="text-emerald-700">🔒 Supabase'da himoyalangan</strong></div>
                 </div>
               </div>
               <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
@@ -6222,35 +6564,34 @@ function renderAll() {
               const phone9 = normalizePhone(app.phone).slice(-9);
               const already = (state.readers || []).find(r => normalizePhone(r.phone).endsWith(phone9));
               if (already) {
+                // Mavjud kitobxon yangi qurilmadan kirmoqchi: unga yangi maxfiy kalit biriktiriladi
                 app.status = 'approved';
-                await pushAtomicRow('rdr_' + phone9, already);
-                deleteAtomicRow('reg_' + phone9);
+                if (app.secretHash) already.secretHash = app.secretHash;
                 saveState();
-                await pushCloudState();
                 renderAll();
-                showToast(`${already.name} allaqachon kitobxonlar ro'yxatida (${already.cardNo}).`, 'info');
+                const okR = await pushAtomicRow('rdr_' + phone9, already);
+                const okM = await pushCloudState();
+                if (okR) deleteAtomicRow('reg_' + phone9);
+                showToast(okR && okM
+                  ? `✅ ${already.name} (${already.cardNo}) — yangi qurilmadan kirishi tasdiqlandi. Kabineti avtomatik ochiladi.`
+                  : `⚠️ Bulutga yozilmadi. Qaytadan tizimga kirib ko'ring.`, okR && okM ? 'success' : 'error');
                 return;
               }
               app.status = 'approved';
               const newReader = {
                 id: 'r' + Date.now(),
-                cardNo: `K-00${state.readers.length + 1}`,
+                cardNo: `K-${String(state.readers.length + 1).padStart(3, '0')}`,
                 name: app.name,
                 group: app.group || [app.org, app.dept, app.pos].filter(Boolean).join(' • '),
                 phone: app.phone,
                 isBlacklisted: false,
-                blacklistReason: ''
+                blacklistReason: '',
+                secretHash: app.secretHash || ''
               };
               state.readers.unshift(newReader);
-              const pendingPhone = localStorage.getItem('avtoyul_pending_phone');
-              if (pendingPhone && normalizePhone(newReader.phone).endsWith(pendingPhone.slice(-9))) {
-                state.currentReaderId = newReader.id;
-                localStorage.setItem('avtoyul_saved_reader_id', newReader.id);
-                localStorage.removeItem('avtoyul_pending_phone');
-              }
               saveState();
               renderAll();
-              // 1) Tasdiqlangan kitobxon alohida rdr_* qatoriga yoziladi (telefon shuni ko'rib kabinetni ochadi)
+              // 1) Tasdiqlangan kitobxon alohida rdr_* qatoriga yoziladi
               const okRdr = await pushAtomicRow('rdr_' + phone9, newReader);
               // 2) Umumiy holat yangilanadi
               const okMain = await pushCloudState();
@@ -6259,7 +6600,7 @@ function renderAll() {
               if (okRdr && okMain) {
                 showToast(`✅ ${app.name} tasdiqlandi va Kitobxonlar ro'yxatiga (${newReader.cardNo}) qo'shildi! Uning kabineti avtomatik ochiladi.`, 'success');
               } else {
-                showToast(`⚠️ ${app.name} mahalliy tasdiqlandi, lekin bulutga yozilmadi. Supabase ruxsatlarini tekshiring.`, 'error');
+                showToast(`⚠️ ${app.name} mahalliy tasdiqlandi, lekin bulutga yozilmadi. Qaytadan tizimga kirib ko'ring.`, 'error');
               }
             }
           } else if (action === 'reject-reg') {
@@ -6267,11 +6608,33 @@ function renderAll() {
             const app = (state.pendingRegistrations || []).find(x => x.id === regId);
             if (app) {
               app.status = 'rejected';
-              deleteAtomicRow('reg_' + normalizePhone(app.phone).slice(-9));
+              // Ariza qatori "rad etildi" holatida qoladi — ariza egasi buni o'z kabinetida ko'radi
+              pushAtomicRow('reg_' + normalizePhone(app.phone).slice(-9), app);
               saveState();
               pushCloudState();
               renderAll();
               showToast(`❌ ${app.name} arizasi rad etildi.`, 'info');
+            }
+          } else if (action === 'gen-reader-code') {
+            const readerId = actionBtn.getAttribute('data-reader-id');
+            const reader = (state.readers || []).find(r => r.id === readerId);
+            if (reader) {
+              const code = generateAccessCode();
+              reader.secretHash = await sha256Hex(code);
+              saveState();
+              renderAll();
+              const okR = await pushAtomicRow('rdr_' + normalizePhone(reader.phone).slice(-9), reader);
+              const okM = await pushCloudState();
+              if (!okR || !okM) {
+                showToast("⚠️ Kod bulutga yozilmadi. Qaytadan urinib ko'ring.", 'error');
+                return;
+              }
+              const pretty = code.slice(0, 5) + '-' + code.slice(5);
+              showInfoDialog(`🔑 ${reader.name} uchun kirish kodi`, `
+                <p>Ushbu kodni kitobxonga bering. U "Shaxsiy kabinet" → "🔄 Kirish / Almashtirish" bo'limida kodni kiritib, o'z kabinetiga kiradi.</p>
+                <div class="text-center text-2xl font-black font-mono tracking-widest bg-slate-100 border border-slate-300 rounded-xl py-3 select-all">${escapeHtml(pretty)}</div>
+                <p class="text-xs text-rose-600">Kod faqat hozir ko'rsatiladi va hech qayerda ochiq saqlanmaydi. Yangi kod yaratilsa, eskisi bekor bo'ladi.</p>`);
+              copyTextToClipboard(pretty, 'Kod nusxalandi!');
             }
           } else if (action === 'edit-role') {
             const rId = actionBtn.getAttribute('data-role-id');
@@ -6280,8 +6643,11 @@ function renderAll() {
               document.getElementById('modalRoleFormTitle').textContent = `"${role.name}" rolini tahrirlash`;
               document.getElementById('roleFormId').value = role.id;
               document.getElementById('roleNameInput').value = role.name;
-              document.getElementById('roleLoginInput').value = role.login;
-              document.getElementById('rolePasswordInput').value = role.password;
+              document.getElementById('roleLoginInput').value = role.login || '';
+              const passInp = document.getElementById('rolePasswordInput');
+              passInp.value = '';
+              passInp.required = false;
+              passInp.placeholder = "Faqat yangi hisob uchun (bo'sh qoldirish mumkin)";
               document.querySelectorAll('.role-perm-cb').forEach(cb => {
                 cb.checked = (role.permissions || []).includes(cb.value);
               });
@@ -6289,11 +6655,21 @@ function renderAll() {
             }
           } else if (action === 'delete-role') {
             const rId = actionBtn.getAttribute('data-role-id');
+            const role = (state.roles || []).find(x => x.id === rId);
+            if (!role) return;
+            if (!confirm(`"${role.name}" roli va unga biriktirilgan xodim hisobining kirish huquqi o'chirilsinmi?`)) return;
             state.roles = (state.roles || []).filter(x => x.id !== rId);
+            try {
+              await refreshStaffSession();
+              await fetch(`${SUPABASE_URL}/rest/v1/kutubxona_staff?role_id=eq.${encodeURIComponent(rId)}`, {
+                method: 'DELETE',
+                headers: getSupabaseHeaders()
+              });
+            } catch (err) {}
             saveState();
             renderAll();
             pushCloudState();
-            showToast("Rol o'chirildi.", "info");
+            showToast("Rol o'chirildi, unga biriktirilgan xodim endi tizimga kira olmaydi.", "info");
           } else if (action === 'edit-link') {
             const lId = actionBtn.getAttribute('data-link-id');
             const lnk = (state.usefulLinks || []).find(x => x.id === lId);
@@ -6693,83 +7069,112 @@ function renderAll() {
 
         const formChangeAdminAuth = document.getElementById('formChangeAdminAuth');
         if (formChangeAdminAuth) {
-          formChangeAdminAuth.addEventListener('submit', (e) => {
+          formChangeAdminAuth.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const currentPass = (document.getElementById('inputCurrentAdminPass')?.value || '').trim();
-            const newLogin = (document.getElementById('inputNewAdminLogin')?.value || '').trim();
-            const newPass = (document.getElementById('inputNewAdminPass')?.value || '').trim();
-            const confirmPass = (document.getElementById('inputConfirmAdminPass')?.value || '').trim();
-
-            const creds = getAdminCredentials();
-            // Amaldagi (joriy) parolni qat'iy tekshirish
-            if (currentPass !== creds.password && !(creds.password === 'admin' && currentPass === 'admin')) {
-              showToast("Amaldagi (joriy) parol noto'g'ri! Begonalar parolni o'zgartira olmaydi.", "error");
+            const currentPass = (document.getElementById('inputCurrentAdminPass')?.value || '');
+            const newPass = (document.getElementById('inputNewAdminPass')?.value || '');
+            const confirmPass = (document.getElementById('inputConfirmAdminPass')?.value || '');
+            if (!isStaffSession()) {
+              showToast("Avval tizimga kiring.", "warning");
               return;
             }
-
-            if (!newLogin || newLogin.length < 3) {
-              showToast("Yangi login kamida 3 ta belgidan iborat bo'lishi kerak!", "warning");
-              return;
-            }
-            if (!newPass || newPass.length < 3) {
-              showToast("Yangi parol kamida 3 ta belgidan iborat bo'lishi kerak!", "warning");
+            if (!newPass || newPass.length < 8) {
+              showToast("Yangi parol kamida 8 ta belgidan iborat bo'lishi kerak!", "warning");
               return;
             }
             if (newPass !== confirmPass) {
               showToast("Yangi kiritilgan parollar bir-biriga mos kelmadi! Qayta tekshiring.", "error");
               return;
             }
-
-            setAdminCredentials(newLogin, newPass);
+            // Amaldagi parolni Supabase orqali tekshiramiz
+            const check = await staffSignIn(staffSession.email, currentPass);
+            if (!check.ok) {
+              showToast("Amaldagi (joriy) parol noto'g'ri!", "error");
+              return;
+            }
+            check.session.login = staffSession.login;
+            saveStaffSession(check.session);
+            try {
+              const resp = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+                method: 'PUT',
+                headers: getSupabaseHeaders(),
+                body: JSON.stringify({ password: newPass })
+              });
+              if (!resp.ok) {
+                const d = await resp.json().catch(() => ({}));
+                showToast("Parol o'zgartirilmadi: " + (d.msg || d.message || resp.status), "error");
+                return;
+              }
+            } catch (err) {
+              showToast("Internet bilan aloqa yo'q. Parol o'zgartirilmadi.", "error");
+              return;
+            }
             closeModal('modalChangeAdminPassword');
-            showToast(`Admin login ("${newLogin}") va yangi paroli muvaffaqiyatli o'zgartirildi!`, "success");
+            showToast("Yangi parol muvaffaqiyatli saqlandi!", "success");
           });
         }
 
         const formAdminLogin = document.getElementById('formAdminLogin');
         if (formAdminLogin) {
-          formAdminLogin.addEventListener('submit', (e) => {
+          formAdminLogin.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const enteredLogin = (document.getElementById('adminLoginInput')?.value || '').trim().toLowerCase();
-            const enteredPass = (document.getElementById('adminPasswordInput')?.value || '').trim();
-
-            const creds = getAdminCredentials();
-            const currentLogin = (creds.login || 'admin').toLowerCase();
-            const currentPass = creds.password || 'admin';
-
-            // 1. Check Super Admin
-            if (enteredLogin === currentLogin && enteredPass === currentPass) {
-              applyUserRole('admin', 'Admin', ['*']);
+            const enteredLogin = (document.getElementById('adminLoginInput')?.value || '').trim();
+            const enteredPass = (document.getElementById('adminPasswordInput')?.value || '');
+            const submitBtn = formAdminLogin.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+              const res = await staffSignIn(enteredLogin, enteredPass);
+              if (!res.ok) {
+                showToast(res.error === 'network'
+                  ? "Internet bilan aloqa yo'q. Qayta urinib ko'ring."
+                  : (res.notConfirmed ? "Bu hisob hali tasdiqlanmagan (email orqali tasdiqlang)." : "Noto'g'ri login yoki parol! Qayta tekshiring."), "error");
+                return;
+              }
+              saveStaffSession(res.session);
+              const profile = await fetchStaffProfile();
+              if (!profile) {
+                await staffSignOut();
+                showToast("Bu hisob kutubxona xodimi sifatida ro'yxatga olinmagan.", "error");
+                return;
+              }
+              // Rol huquqlari uchun avval to'liq ma'lumotni yuklaymiz
+              state.currentUserRole = profile.role_id === 'admin' ? 'admin' : 'staff';
+              await pullCloudState(true);
+              if (!applyStaffProfile(profile)) {
+                await staffSignOut();
+                applyUserRole('reader');
+                showToast("Bu hisobga biriktirilgan rol topilmadi. Admin bilan bog'laning.", "error");
+                return;
+              }
+              pushCloudState();
               closeModal('modalAdminLogin');
-              showToast(`Xush kelibsiz, ${creds.login}! To'liq Admin boshqaruvi ochildi.`, "success");
-              switchTab('dashboard');
-              return;
+              document.getElementById('adminPasswordInput').value = '';
+              if (state.currentUserRole === 'admin') {
+                showToast(`Xush kelibsiz, ${profile.login}! To'liq Admin boshqaruvi ochildi.`, "success");
+                switchTab('dashboard');
+              } else {
+                showToast(`Xush kelibsiz, ${state.currentRoleName}! Ishchi kabinetingiz ochildi.`, "success");
+                switchTab(hasPermission('reservations') ? 'reservations' : 'home');
+              }
+            } finally {
+              if (submitBtn) submitBtn.disabled = false;
             }
-
-            // 2. Check Kutubxonachi / Custom Roles created by Admin
-            const matchedRole = (state.roles || []).find(r => (r.login || '').toLowerCase() === enteredLogin && r.password === enteredPass);
-            if (matchedRole) {
-              applyUserRole('staff', matchedRole.name, matchedRole.permissions || []);
-              closeModal('modalAdminLogin');
-              showToast(`Xush kelibsiz, ${matchedRole.name}! Ishchi kabinetingiz ochildi.`, "success");
-              switchTab(hasPermission('reservations') ? 'reservations' : 'home');
-              return;
-            }
-
-            showToast("Noto'g'ri login yoki parol! Qayta tekshiring.", "error");
           });
         }
 
         const btnLogout = document.getElementById('btnAdminLogout');
         if (btnLogout) {
-          btnLogout.addEventListener('click', () => {
+          btnLogout.addEventListener('click', async () => {
+            await staffSignOut();
             applyUserRole('reader');
-            showToast("Kitobxon rejimiga o'tildi. Admin paneli yopildi.", "info");
-            switchTab('mycabinet');
+            await pullCloudState(true);
+            renderAll();
+            showToast("Tizimdan chiqildi. Xodim ma'lumotlari ushbu qurilmadan tozalandi.", "info");
+            switchTab('home');
           });
         }
 
-        // Reader Account Private Login & Switch
+        // Kitobxon: kirish kodi bilan shaxsiy kabinetga kirish
         const btnSwitchReader = document.getElementById('btnSwitchReaderAccount');
         const readerActiveBox = document.getElementById('readerActiveIdentityBox');
         const readerLoginBox = document.getElementById('readerLoginFormBox');
@@ -6788,29 +7193,49 @@ function renderAll() {
 
         const formReaderAuth = document.getElementById('formReaderAuth');
         if (formReaderAuth && readerActiveBox && readerLoginBox) {
-          formReaderAuth.addEventListener('submit', (e) => {
+          formReaderAuth.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const val = (document.getElementById('inputReaderCardAuth')?.value || '').trim().toLowerCase();
-            if (!val) return;
-            const readers = state.readers || [];
-            // Match by cardNo (e.g. K-001) or phone or name substring
-            const match = readers.find(r => 
-              r.cardNo.toLowerCase() === val || 
-              r.cardNo.toLowerCase().replace(/[^a-z0-9]/g, '') === val.replace(/[^a-z0-9]/g, '') ||
-              (normalizePhone(val).length >= 5 && normalizePhone(r.phone).includes(normalizePhone(val))) ||
-              r.name.toLowerCase().includes(val)
-            );
-
-            if (match) {
-              state.currentReaderId = match.id;
+            const code = normalizeAccessCode(document.getElementById('inputReaderCardAuth')?.value || '');
+            if (!code) {
+              readerLoginBox.classList.add('hidden');
+              readerActiveBox.classList.remove('hidden');
+              return;
+            }
+            if (code.length < 8) {
+              showToast("Kirish kodi kamida 8 ta belgidan iborat. Kodni kutubxonachidan oling.", "warning");
+              return;
+            }
+            const r = await callRpc('kutubxona_my_cabinet', { p_secret: code });
+            if (!r.ok) {
+              showToast("Server bilan aloqa yo'q. Qayta urinib ko'ring.", "error");
+              return;
+            }
+            if (r.data && r.data.status === 'approved') {
+              setReaderSecret(code);
+              state.hadPendingApplication = false;
+              await refreshReaderCabinet();
               saveState();
               readerLoginBox.classList.add('hidden');
               readerActiveBox.classList.remove('hidden');
-              renderMyCabinet();
-              showToast(`Xush kelibsiz, ${match.name}! Shaxsiy kabinetingiz ochildi.`, 'success');
+              renderAll();
+              showToast(`Xush kelibsiz, ${r.data.reader.name}! Shaxsiy kabinetingiz ochildi.`, 'success');
             } else {
-              showToast("Bunday guvohnoma yoki telefonli kitobxon topilmadi. (Masalan: K-001)", "error");
+              showToast("Kod noto'g'ri yoki eskirgan. Yangi kodni kutubxonachidan oling.", "error");
             }
+          });
+        }
+
+        const btnReaderLogout = document.getElementById('btnReaderLogout');
+        if (btnReaderLogout) {
+          btnReaderLogout.addEventListener('click', () => {
+            if (!confirm("Ushbu qurilmada shaxsiy kabinetdan chiqilsinmi? Qayta kirish uchun kirish kodi kerak bo'ladi.")) return;
+            setReaderSecret('');
+            state.hadPendingApplication = false;
+            state.myApplication = null;
+            stripPrivateState();
+            saveState();
+            renderAll();
+            showToast("Shaxsiy kabinetdan chiqildi.", "info");
           });
         }
 
@@ -6882,7 +7307,10 @@ function renderAll() {
             document.getElementById('roleFormId').value = '';
             document.getElementById('roleNameInput').value = '';
             document.getElementById('roleLoginInput').value = '';
-            document.getElementById('rolePasswordInput').value = '';
+            const passNew = document.getElementById('rolePasswordInput');
+            passNew.value = '';
+            passNew.required = true;
+            passNew.placeholder = 'Kamida 8 ta belgi';
             document.querySelectorAll('.role-perm-cb').forEach(cb => {
               cb.checked = ['reservations', 'circulation', 'overdue', 'readers'].includes(cb.value);
             });
@@ -6892,39 +7320,99 @@ function renderAll() {
 
         const formRole = document.getElementById('formRole');
         if (formRole) {
-          formRole.addEventListener('submit', (e) => {
+          formRole.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (state.currentUserRole !== 'admin' || !isStaffSession()) {
+              showToast("Rollarni faqat Admin boshqaradi.", "error");
+              return;
+            }
             const editId = document.getElementById('roleFormId').value;
             const name = document.getElementById('roleNameInput').value.trim();
-            const login = document.getElementById('roleLoginInput').value.trim();
-            const password = document.getElementById('rolePasswordInput').value.trim();
+            const login = normalizeLogin(document.getElementById('roleLoginInput').value);
+            const password = document.getElementById('rolePasswordInput').value;
             const perms = [];
             document.querySelectorAll('.role-perm-cb:checked').forEach(cb => perms.push(cb.value));
 
+            if (!login || login.length < 3) {
+              showToast("Login kamida 3 ta belgi (lotin harfi, raqam, . _ -) bo'lishi kerak!", "warning");
+              return;
+            }
+            if (login === 'admin') {
+              showToast("\"admin\" logini band. Boshqa login tanlang.", "warning");
+              return;
+            }
+            if (!editId && password.length < 8) {
+              showToast("Yangi xodim paroli kamida 8 ta belgidan iborat bo'lishi kerak!", "warning");
+              return;
+            }
+            if (password && password.length < 8) {
+              showToast("Parol kamida 8 ta belgidan iborat bo'lishi kerak!", "warning");
+              return;
+            }
+
             if (!state.roles) state.roles = [];
+            const roleId = editId || ('role_' + Date.now());
+            const email = loginToEmail(login);
+            const submitBtn = formRole.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+            let accountNote = '';
+            try {
+              await refreshStaffSession();
+              // 1) Parol berilgan bo'lsa — Supabase Auth'da hisob yaratiladi
+              if (password) {
+                const su = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+                  method: 'POST',
+                  headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ email, password })
+                });
+                const sd = await su.json().catch(() => ({}));
+                if (!su.ok) {
+                  accountNote = " Hisob avtomatik yaratilmadi (" + (sd.msg || sd.error_description || su.status) + "). Uni Supabase → Authentication → Add user orqali " + email + " manzili bilan yarating.";
+                } else if (!sd.access_token && !(sd.session && sd.session.access_token)) {
+                  accountNote = " Tasdiqlash xati " + email + " manziliga yuborildi — xatdagi havolani bosing, shundan keyin xodim kira oladi.";
+                }
+              }
+              // 2) Xodim ro'yxatiga (kutubxona_staff) biriktirish
+              const old = editId ? state.roles.find(x => x.id === editId) : null;
+              if (old && old.login && old.login !== login) {
+                await fetch(`${SUPABASE_URL}/rest/v1/kutubxona_staff?email=eq.${encodeURIComponent(loginToEmail(old.login))}`, {
+                  method: 'DELETE', headers: getSupabaseHeaders()
+                });
+              }
+              const st = await fetch(`${SUPABASE_URL}/rest/v1/kutubxona_staff?on_conflict=email`, {
+                method: 'POST',
+                headers: getSupabaseHeaders(null, { 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+                body: JSON.stringify({ email, login, role_id: roleId })
+              });
+              if (!st.ok) {
+                await logCloudError('staff upsert', st);
+                showToast("⚠️ Xodim ro'yxatiga yozilmadi. Qaytadan urinib ko'ring.", 'error');
+                return;
+              }
+            } catch (err) {
+              showToast("Internet bilan aloqa yo'q. Rol saqlanmadi.", "error");
+              return;
+            } finally {
+              if (submitBtn) submitBtn.disabled = false;
+            }
+
             if (editId) {
               const existing = state.roles.find(x => x.id === editId);
               if (existing) {
                 existing.name = name;
                 existing.login = login;
-                existing.password = password;
                 existing.permissions = perms;
-                showToast(`"${name}" roli yangilandi!`, 'success');
+                delete existing.password;
               }
             } else {
-              state.roles.push({
-                id: 'role_' + Date.now(),
-                name,
-                login,
-                password,
-                permissions: perms
-              });
-              showToast(`Yangi "${name}" roli (Login: ${login}) yaratildi!`, 'success');
+              state.roles.push({ id: roleId, name, login, permissions: perms });
             }
             saveState();
-            pushCloudState();
+            await pushCloudState();
             closeModal('modalRoleForm');
             renderAll();
+            showToast(`"${name}" roli saqlandi (Login: ${login}).` + accountNote, accountNote ? 'warning' : 'success');
+            if (accountNote) showInfoDialog("Xodim hisobi", `<p>${escapeHtml(accountNote.trim())}</p>`);
           });
         }
 
@@ -6985,31 +7473,28 @@ function renderAll() {
             const returnDueDate = document.getElementById('reserveReturnDateInput').value || getOffsetDateStr(14);
             const notes = document.getElementById('reserveNotesInput').value.trim();
 
+            // Buyurtma faqat kitobxonning maxfiy kaliti bilan, server funksiyasi orqali yoziladi
+            const r = await callRpc('kutubxona_reserve', {
+              p_secret: getReaderSecret(),
+              p_res: { bookId, pickupDate, pickupTime, returnDueDate, notes }
+            });
+            if (!r.ok) {
+              const err = String(r.error || '');
+              showToast(err.includes('blacklisted') ? "⛔ Qora ro'yxatdasiz! Buyurtma bera olmaysiz."
+                : err.includes('too many') ? "Bir kunda juda ko'p buyurtma berildi. Ertaga qayta urinib ko'ring."
+                : err.includes('not approved') ? "Kabinetingiz tasdiqlanmagan yoki kirish kodi eskirgan. Qayta kiring."
+                : "Buyurtma yuborilmadi (internet yoki server xatosi). Qayta urinib ko'ring.", 'error');
+              return;
+            }
+            const newRes = r.data;
             if (!state.reservations) state.reservations = [];
-            const newRes = {
-              id: `Z-${101 + state.reservations.length}`,
-              bookId,
-              readerId: currentReader.id,
-              createdAt: getOffsetDateStr(0),
-              pickupDate,
-              pickupTime,
-              returnDueDate,
-              status: 'pending',
-              notes,
-              agreedPenalty: true,
-              loanId: null
-            };
-            await pullCloudState(true);
-            if (!state.reservations) state.reservations = [];
-            state.reservations.unshift(newRes);
+            if (newRes && newRes.id) state.reservations.unshift(newRes);
             saveState();
-            await pushAtomicRow('res_' + newRes.id, newRes);
-            await pushCloudState();
             closeModal('modalReserveBook');
             renderAll();
             const b = getBookById(bookId);
-            sendTelegramAlert(`📦 <b>Yangi kitob buyurtmasi!</b>\n📖 ${b.title}\n👤 ${currentReader.name} (${currentReader.phone})\n⏰ Olib ketish: ${pickupDate} soat ${pickupTime}`);
-            showToast(`📦 "${b.title}" (${pickupDate}, soat ${pickupTime}) uchun band qilindi! Adminga xabarnoma yuborildi.`, 'success');
+            sendTelegramAlert(`📦 <b>Yangi kitob buyurtmasi!</b>\n📖 ${b.title}\n👤 ${currentReader.name}\n⏰ Olib ketish: ${pickupDate} soat ${pickupTime}`);
+            showToast(`📦 "${b.title}" (${pickupDate}, soat ${pickupTime}) uchun band qilindi! Kutubxonachiga xabar yuborildi.`, 'success');
           });
         }
 
@@ -7028,52 +7513,28 @@ function renderAll() {
               showToast("Iltimos, to'g'ri telefon raqamini kiriting!", "warning");
               return;
             }
+            if (name.length < 2) {
+              showToast("Iltimos, ism-familiyangizni kiriting!", "warning");
+              return;
+            }
+
+            // Shu qurilmada allaqachon shu raqam bilan kabinet ochiq bo'lsa
+            const me = state.currentReaderId ? (state.readers || []).find(r => r.id === state.currentReaderId) : null;
+            if (me && normalizePhone(me.phone).endsWith(normPhone.slice(-9))) {
+              closeModal('modalReaderRegister');
+              switchTab('mycabinet');
+              showToast(`${me.name}, siz allaqachon shaxsiy kabinetingizdasiz.`, 'info');
+              return;
+            }
 
             const submitBtnReg = formSelfReg.querySelector('button[type="submit"]');
             if (submitBtnReg) { submitBtnReg.disabled = true; submitBtnReg.classList.add('opacity-60'); }
-            const unlockReg = () => { if (submitBtnReg) { submitBtnReg.disabled = false; submitBtnReg.classList.remove('opacity-60'); } };
 
-            // Avval bulutdagi eng so'nggi holatni olamiz (tasdiqlangan kitobxonlar shu yerda)
-            await pullCloudState(true);
-
-            // 1. Agar allaqachon tasdiqlangan kitobxon bo'lsa -> darhol o'zining shaxsiy kabinetiga kiradi
-            let existing = (state.readers || []).find(r => normalizePhone(r.phone).endsWith(normPhone.slice(-9)));
-            if (existing) {
-              state.currentReaderId = existing.id;
-              try { localStorage.removeItem('avtoyul_pending_phone'); } catch (err) {}
-              try { localStorage.setItem('avtoyul_saved_reader_id', existing.id); } catch (err) {}
-              saveState();
-              unlockReg();
-              closeModal('modalReaderRegister');
-              switchTab('mycabinet');
-              renderAll();
-              showToast(`Xush kelibsiz, ${existing.name}! Shaxsiy kabinetingiz ochildi.`, 'success');
-              return;
-            }
-
-            // 2. Aks holda Admin va Kutubxonachi tasdiqlashi uchun ariza yuboriladi
-            if (!state.pendingRegistrations) state.pendingRegistrations = [];
-            const alreadyPending = state.pendingRegistrations.find(p => p.status === 'pending' && normalizePhone(p.phone).endsWith(normPhone.slice(-9)));
-            try { localStorage.setItem('avtoyul_pending_phone', normPhone); } catch (err) {}
-
-            if (alreadyPending) {
-              alreadyPending.name = name;
-              alreadyPending.org = org;
-              alreadyPending.dept = dept;
-              alreadyPending.pos = pos;
-              alreadyPending.group = [org, dept, pos].filter(Boolean).join(' • ');
-              saveState();
-              const okUpd = await pushAtomicRow('reg_' + normPhone.slice(-9), alreadyPending);
-              if (!okUpd) setUnsyncedRegs(getUnsyncedRegs().filter(x => !normalizePhone(x.phone).endsWith(normPhone.slice(-9))).concat([alreadyPending]));
-              unlockReg();
-              closeModal('modalReaderRegister');
-              switchTab('mycabinet');
-              renderAll();
-              showToast(okUpd
-                ? "Arizangiz yangilandi! Admin yoki Kutubxonachi tasdiqlaganidan so'ng kabinetingiz avtomatik ochiladi."
-                : "⚠️ Ariza serverga yetib bormadi. Sahifa ochiq tursa, avtomatik qayta yuboriladi.", okUpd ? "info" : "warning");
-              return;
-            }
+            // Maxfiy kalit: shu raqam bo'yicha kutilayotgan ariza bo'lsa o'shani, aks holda yangisini ishlatamiz
+            const prevSecret = getReaderSecret();
+            const samePending = state.myApplication && state.myApplication.status === 'pending'
+              && normalizePhone(state.myApplication.phone || '').endsWith(normPhone.slice(-9));
+            const secret = (samePending && prevSecret) ? prevSecret : generateReaderSecret();
 
             const newApp = {
               id: 'REG-' + Date.now(),
@@ -7083,26 +7544,41 @@ function renderAll() {
               dept,
               pos,
               group: [org, dept, pos].filter(Boolean).join(' • ') || 'Umumiy',
-              createdAt: getOffsetDateStr(0),
-              status: 'pending'
+              createdAt: getOffsetDateStr(0)
             };
-            if (!state.pendingRegistrations) state.pendingRegistrations = [];
-            state.pendingRegistrations.unshift(newApp);
+            const r = await callRpc('kutubxona_register', { p_secret: secret, p_app: newApp });
+            if (submitBtnReg) { submitBtnReg.disabled = false; submitBtnReg.classList.remove('opacity-60'); }
+
+            if (!r.ok && String(r.error || '').includes('already pending')) {
+              showToast("Bu telefon raqami bilan ariza boshqa qurilmadan allaqachon yuborilgan. Tasdiqlanishini kuting yoki kutubxonachidan kirish kodini oling.", "warning");
+              return;
+            }
+            if (!r.ok && r.status !== 0) {
+              showToast("Ariza qabul qilinmadi: ma'lumotlarni tekshirib, qayta urinib ko'ring.", "error");
+              return;
+            }
+
+            setReaderSecret(secret);
+            state.myApplication = Object.assign({}, newApp, { status: 'pending' });
+            state.hadPendingApplication = true;
+            if (!r.ok) {
+              // Internet yo'q — ariza navbatga qo'yiladi va keyin avtomatik yuboriladi
+              setUnsyncedRegs(getUnsyncedRegs().filter(x => x.secret !== secret).concat([{ secret, app: newApp }]));
+            }
+            if (prevSecret && prevSecret !== secret && me) {
+              // Boshqa odam uchun ro'yxatdan o'tilmoqda — avvalgi kabinet bu qurilmada yopiladi
+              stripPrivateState();
+            }
             saveState();
-            // Faqat alohida reg_* qatori yoziladi: oddiy foydalanuvchi "main" qatorini qayta yozmaydi,
-            // aks holda u boshqalarning ma'lumotlarini eski nusxa bilan o'chirib yuborishi mumkin
-            const okNew = await pushAtomicRow('reg_' + normPhone.slice(-9), newApp);
-            if (!okNew) setUnsyncedRegs(getUnsyncedRegs().concat([newApp]));
-            unlockReg();
             formSelfReg.reset();
             closeModal('modalReaderRegister');
             switchTab('mycabinet');
             renderAll();
-            if (okNew) {
-              sendTelegramAlert(`📩 <b>Yangi ro\x27yxatdan o\x27tish arizasi!</b>\n👤 ${name}\n📱 ${phone}\n🏢 ${org} • ${dept} • ${pos}`);
+            if (r.ok) {
+              sendTelegramAlert(`📩 <b>Yangi ro\x27yxatdan o\x27tish arizasi!</b>\n👤 ${name}\n🏢 ${org} • ${dept} • ${pos}`);
               showToast(`📩 Arizangiz Admin va Kutubxonachiga yuborildi! Tasdiqlangach "${name}" kabineti avtomatik ochiladi.`, 'success');
             } else {
-              showToast("⚠️ Ariza serverga yetib bormadi (internet yoki server xatosi). Sahifa ochiq tursa, avtomatik qayta yuboriladi.", 'warning');
+              showToast("⚠️ Ariza serverga yetib bormadi (internet yo'q). Sahifa ochiq tursa, avtomatik qayta yuboriladi.", 'warning');
             }
           });
         }
@@ -7169,7 +7645,7 @@ function renderAll() {
 
         initVisitorCounter();
 
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
         loadState();
         setTimeout(() => {
           ['journalSearchInput', 'bookSearchInput', 'loanSearchInput', 'readerSearchInput'].forEach(id => {
@@ -7185,7 +7661,9 @@ function renderAll() {
         applyUserRole(state.currentUserRole || 'reader', state.currentRoleName, state.currentRolePermissions);
         const defaultTab = state.currentUserRole === 'admin' ? (state.activeTab || 'dashboard') : (state.currentUserRole === 'staff' ? (state.activeTab || 'reservations') : (state.activeTab && !['dashboard','circulation','overdue','reservations','readers','blacklist','roles'].includes(state.activeTab) ? state.activeTab : 'home'));
         switchTab(defaultTab);
-        pullCloudState();
+        // Xodim sessiyasini server orqali tekshiramiz (brauzerdagi "admin" belgisi yetarli emas)
+        if (isStaffSession()) await initStaffAuthOnLoad();
+        await pullCloudState();
         setInterval(() => { pullCloudState(); }, 6000);
       });
     })();
