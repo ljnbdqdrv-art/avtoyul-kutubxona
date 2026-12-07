@@ -763,6 +763,47 @@
           </table>
         </div>
       </div>
+      <!-- 7-bosqich: Oylik statistika va hisobotlar -->
+      <div id="statsReportBox" class="hidden bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-slate-900">📈 Statistika va hisobotlar — <span id="statsPeriodTitle"></span></h3>
+            <p class="text-[11px] text-slate-500">Oldi-berdi jurnali, buyurtmalar va baholar asosida avtomatik hisoblanadi</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-stats-nav="-1" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100" title="Oldingi oy">‹</button>
+            <input id="statsMonthInput" type="month" class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs" />
+            <button type="button" data-stats-nav="1" class="px-2 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 hover:bg-slate-100" title="Keyingi oy">›</button>
+            <button type="button" data-stats-scope="month">Shu oy</button>
+            <button type="button" data-stats-scope="all">Barcha vaqt</button>
+            <button type="button" id="btnStatsExcel" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">📊 Excel hisobot</button>
+          </div>
+        </div>
+        <div id="statsTiles" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+          <div class="text-sm font-bold text-slate-900">Oxirgi 12 oy: berilgan va qaytarilgan kitoblar</div>
+          <div style="height:240px"><canvas id="statsTrendChart" aria-label="Oxirgi 12 oy bo'yicha berilgan va qaytarilgan kitoblar grafigi" role="img"></canvas></div>
+          <details class="text-xs"><summary class="cursor-pointer text-slate-500 hover:text-slate-800">Jadval ko'rinishi</summary><div id="statsTrendTable" class="overflow-x-auto pt-2"></div></details>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+            <div class="text-sm font-bold text-slate-900">Eng ko'p o'qilgan kitoblar</div>
+            <div id="statsTopBooksWrap" style="height:200px"><canvas id="statsTopBooksChart" role="img" aria-label="Eng ko'p berilgan kitoblar"></canvas></div>
+            <div id="statsTopBooksEmpty" class="hidden text-xs text-slate-500 p-6 text-center">Bu davrda kitob berilmagan</div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+            <div class="text-sm font-bold text-slate-900">Bo'limlar bo'yicha</div>
+            <div id="statsCategoryWrap" style="height:200px"><canvas id="statsCategoryChart" role="img" aria-label="Bo'limlar bo'yicha berilgan kitoblar"></canvas></div>
+            <div id="statsCategoryEmpty" class="hidden text-xs text-slate-500 p-6 text-center">Bu davrda kitob berilmagan</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2"><div class="text-sm font-bold text-slate-900">🏅 Faol kitobxonlar</div><div id="statsTopReaders"></div></div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2"><div class="text-sm font-bold text-slate-900">🏢 Tashkilot / guruhlar</div><div id="statsByGroup"></div></div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2"><div class="text-sm font-bold text-slate-900">⭐ Eng yuqori baholangan</div><div id="statsTopRated"></div></div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2"><div class="text-sm font-bold text-rose-700">⛔ Hozir muddati o'tganlar</div><div id="statsOverdueList"></div></div>
+        </div>
+      </div>
       <!-- 5-bosqich: Amallar jurnali va zaxira nusxalar (faqat Admin) -->
       <div id="adminAuditBackupBox" class="hidden grid grid-cols-1 xl:grid-cols-2 gap-5">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
@@ -5387,6 +5428,357 @@ function renderReaders() {
         }
       });
 
+      // ================= 7-BOSQICH: OYLIK STATISTIKA VA HISOBOTLAR =================
+      const STAT_BLUE = '#257de0';    // 1-seriya: berilgan
+      const STAT_ORANGE = '#f47230';  // 2-seriya: qaytarilgan
+      const UZ_MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
+      const UZ_MONTHS_SHORT = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
+      let statsCharts = {};
+      let statsSignature = '';
+      let statsAllTime = false;
+
+      function canSeeStats() {
+        return isStaffRole() && (state.currentUserRole === 'admin' || hasPermission('dashboard'));
+      }
+
+      function monthLabel(ym, short) {
+        const [y, m] = String(ym).split('-').map(Number);
+        return (short ? UZ_MONTHS_SHORT : UZ_MONTHS)[(m || 1) - 1] + (short ? " '" + String(y).slice(2) : ' ' + y);
+      }
+
+      function shiftMonth(ym, delta) {
+        const [y, m] = ym.split('-').map(Number);
+        const d = new Date(y, m - 1 + delta, 1);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      }
+
+      function daysBetween(a, b) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(a || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(b || ''))) return null;
+        return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+      }
+
+      function readerJoinedMonth(r) {
+        const m = /^r(\d{12,14})$/.exec(String(r.id || ''));
+        if (!m) return null;
+        const d = new Date(Number(m[1]));
+        if (isNaN(d)) return null;
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      }
+
+      function readerGroupName(r) {
+        const g = String(r.group || '').split('•')[0].trim();
+        return g || "Ko'rsatilmagan";
+      }
+
+      function countBy(items, keyFn) {
+        const map = new Map();
+        items.forEach(x => {
+          const k = keyFn(x);
+          if (k == null) return;
+          map.set(k, (map.get(k) || 0) + 1);
+        });
+        return [...map.entries()].sort((a, b) => b[1] - a[1]);
+      }
+
+      function computeMonthStats(ym, allTime) {
+        const loans = state.loans || [];
+        const inMonth = (d) => allTime ? Boolean(d) : String(d || '').startsWith(ym);
+        const issued = loans.filter(l => inMonth(l.issueDate));
+        const returned = loans.filter(l => l.status === 'returned' && inMonth(l.returnDate));
+        const late = returned.filter(l => l.returnDate && l.dueDate && l.returnDate > l.dueDate);
+        const durations = returned.map(l => daysBetween(l.issueDate, l.returnDate)).filter(v => v != null && v >= 0);
+        const todayStr = getOffsetDateStr(0);
+        const overdueNow = loans.filter(l => l.status === 'active' && l.dueDate && l.dueDate < todayStr);
+        const activeReaders = new Set(issued.map(l => l.readerId));
+        const newReaders = (state.readers || []).filter(r => { const jm = readerJoinedMonth(r); return jm && (allTime || jm === ym); });
+        const reservations = (state.reservations || []).filter(r => inMonth(r.createdAt));
+        const renewals = (state.renewals || []).filter(r => inMonth(String(r.requestedAt || '').slice(0, 10)));
+
+        const topBooks = countBy(issued, l => l.bookId).slice(0, 10).map(([id, n]) => ({ book: getBookById(id), n }));
+        const byCategory = countBy(issued, l => getBookById(l.bookId).category || "Ko'rsatilmagan");
+        const topReaders = countBy(issued, l => l.readerId).slice(0, 10).map(([id, n]) => {
+          const r = getReaderById(id);
+          const rl = loans.filter(l => l.readerId === id);
+          return { reader: r, n, overdue: rl.filter(l => isLoanOverdue(l)).length };
+        });
+        const byGroup = countBy(issued, l => readerGroupName(getReaderById(l.readerId)));
+
+        const ratingMap = new Map();
+        (state.reviews || []).forEach(rv => {
+          const o = ratingMap.get(rv.bookId) || { sum: 0, n: 0 };
+          o.sum += Number(rv.stars) || 0; o.n += 1;
+          ratingMap.set(rv.bookId, o);
+        });
+        const topRated = [...ratingMap.entries()]
+          .map(([id, o]) => ({ book: getBookById(id), avg: Math.round(o.sum / o.n * 10) / 10, n: o.n }))
+          .sort((a, b) => b.avg - a.avg || b.n - a.n).slice(0, 5);
+
+        const trend = [];
+        for (let i = 11; i >= 0; i--) {
+          const m = shiftMonth(ym, -i);
+          trend.push({
+            ym: m,
+            issued: loans.filter(l => String(l.issueDate || '').startsWith(m)).length,
+            returned: loans.filter(l => l.status === 'returned' && String(l.returnDate || '').startsWith(m)).length
+          });
+        }
+
+        return {
+          ym, allTime,
+          issued: issued.length,
+          returned: returned.length,
+          late: late.length,
+          onTimeRate: returned.length ? Math.round((returned.length - late.length) / returned.length * 100) : null,
+          avgDays: durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length * 10) / 10 : null,
+          overdueNow,
+          activeReaders: activeReaders.size,
+          newReaders: newReaders.length,
+          reservations: reservations.length,
+          renewals: renewals.length,
+          topBooks, byCategory, topReaders, byGroup, topRated, trend
+        };
+      }
+
+      function statTile(label, value, sub, tone) {
+        const toneCls = tone === 'bad' ? 'text-rose-700' : tone === 'good' ? 'text-emerald-700' : 'text-slate-900';
+        return `<div class="bg-white rounded-xl border border-slate-200 p-3.5">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${escapeHtml(label)}</div>
+          <div class="text-2xl font-black ${toneCls} mt-0.5">${value}</div>
+          ${sub ? `<div class="text-[11px] text-slate-500 mt-0.5">${sub}</div>` : ''}
+        </div>`;
+      }
+
+      function rankTable(headers, rows, emptyText) {
+        if (!rows.length) return `<div class="text-xs text-slate-500 p-3 text-center">${escapeHtml(emptyText || "Ma'lumot yo'q")}</div>`;
+        return `<table class="w-full text-xs"><thead><tr class="text-left text-slate-500 border-b border-slate-200">${headers.map(h => `<th class="py-1.5 pr-2 font-semibold">${h}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map(r => `<tr class="border-b border-slate-100 last:border-0">${r.map((c, i) => `<td class="py-1.5 pr-2 ${i === r.length - 1 ? 'text-right font-bold text-slate-900 whitespace-nowrap' : 'text-slate-700'}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      }
+
+      function destroyStatsCharts() {
+        Object.values(statsCharts).forEach(ch => { try { ch.destroy(); } catch (e) {} });
+        statsCharts = {};
+      }
+
+      function chartBaseOptions(showLegend) {
+        const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark-theme');
+        const ink = isDark ? '#cbd5e1' : '#475569';
+        const grid = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.25)';
+        return {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: !!showLegend, position: 'top', align: 'start', labels: { color: ink, boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { size: 11, family: 'Inter' } } },
+            tooltip: { backgroundColor: '#0f172a', titleFont: { family: 'Inter', size: 11 }, bodyFont: { family: 'Inter', size: 12 }, padding: 8, cornerRadius: 6 }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: ink, font: { size: 10, family: 'Inter' } }, border: { color: grid } },
+            y: { beginAtZero: true, grid: { color: grid }, ticks: { color: ink, precision: 0, font: { size: 10, family: 'Inter' } }, border: { display: false } }
+          }
+        };
+      }
+
+      function renderStatsCharts(st) {
+        destroyStatsCharts();
+        if (typeof Chart === 'undefined') return;
+        const trendEl = document.getElementById('statsTrendChart');
+        if (trendEl) {
+          statsCharts.trend = new Chart(trendEl.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels: st.trend.map(t => monthLabel(t.ym, true)),
+              datasets: [
+                { label: 'Berilgan', data: st.trend.map(t => t.issued), borderColor: STAT_BLUE, backgroundColor: STAT_BLUE, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, cubicInterpolationMode: 'monotone' },
+                { label: 'Qaytarilgan', data: st.trend.map(t => t.returned), borderColor: STAT_ORANGE, backgroundColor: STAT_ORANGE, borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, pointStyle: 'rectRot', cubicInterpolationMode: 'monotone' }
+              ]
+            },
+            options: chartBaseOptions(true)
+          });
+        }
+        const booksEl = document.getElementById('statsTopBooksChart');
+        if (booksEl && st.topBooks.length) {
+          const opt = chartBaseOptions(false);
+          opt.indexAxis = 'y';
+          opt.interaction = { mode: 'nearest', axis: 'y', intersect: false };
+          opt.scales = {
+            x: Object.assign({}, opt.scales.y),
+            y: { grid: { display: false }, ticks: { color: opt.scales.x.ticks.color, font: { size: 10, family: 'Inter' }, callback: function (v) { const s = this.getLabelForValue(v); return s.length > 28 ? s.slice(0, 27) + '…' : s; } }, border: { display: false } }
+          };
+          opt.plugins.tooltip.callbacks = { label: (ctx) => ` ${ctx.parsed.x} marta berilgan` };
+          statsCharts.books = new Chart(booksEl.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: st.topBooks.map(t => t.book.title),
+              datasets: [{ label: 'Berilgan', data: st.topBooks.map(t => t.n), backgroundColor: STAT_BLUE, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.7, categoryPercentage: 0.85 }]
+            },
+            options: opt
+          });
+        }
+        const catEl = document.getElementById('statsCategoryChart');
+        if (catEl && st.byCategory.length) {
+          const opt = chartBaseOptions(false);
+          opt.indexAxis = 'y';
+          opt.interaction = { mode: 'nearest', axis: 'y', intersect: false };
+          opt.scales = {
+            x: Object.assign({}, opt.scales.y),
+            y: { grid: { display: false }, ticks: { color: opt.scales.x.ticks.color, font: { size: 10, family: 'Inter' } }, border: { display: false } }
+          };
+          opt.plugins.tooltip.callbacks = { label: (ctx) => ` ${ctx.parsed.x} ta kitob berilgan` };
+          statsCharts.cat = new Chart(catEl.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: st.byCategory.map(c => c[0]),
+              datasets: [{ label: 'Berilgan', data: st.byCategory.map(c => c[1]), backgroundColor: STAT_BLUE, borderRadius: 4, borderSkipped: 'start', barPercentage: 0.7, categoryPercentage: 0.85 }]
+            },
+            options: opt
+          });
+        }
+      }
+
+      function renderStatsSection(force) {
+        const box = document.getElementById('statsReportBox');
+        if (!box) return;
+        const show = canSeeStats();
+        box.classList.toggle('hidden', !show);
+        if (!show) { destroyStatsCharts(); statsSignature = ''; return; }
+        const dash = document.getElementById('tab-dashboard');
+        if (dash && dash.classList.contains('hidden') && !force) return;
+        const monthInp = document.getElementById('statsMonthInput');
+        if (monthInp && !monthInp.value) monthInp.value = getOffsetDateStr(0).slice(0, 7);
+        const ym = (monthInp && monthInp.value) || getOffsetDateStr(0).slice(0, 7);
+        const sig = [ym, statsAllTime, (state.loans || []).length, JSON.stringify((state.loans || []).slice(0, 3)), (state.reviews || []).length, (state.readers || []).length, (state.renewals || []).length].join('|');
+        if (!force && sig === statsSignature) return;
+        statsSignature = sig;
+
+        const st = computeMonthStats(ym, statsAllTime);
+        const period = statsAllTime ? 'Barcha vaqt' : monthLabel(ym);
+        document.getElementById('statsPeriodTitle').textContent = period;
+        document.querySelectorAll('[data-stats-scope]').forEach(b => {
+          const on = (b.getAttribute('data-stats-scope') === 'all') === statsAllTime;
+          b.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition ' + (on ? 'bg-[#00668c] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+        });
+
+        document.getElementById('statsTiles').innerHTML = [
+          statTile('Berilgan kitoblar', st.issued, `${st.activeReaders} nafar kitobxon oldi`),
+          statTile('Qaytarilgan', st.returned, st.onTimeRate == null ? '—' : `${st.onTimeRate}% o'z vaqtida`, st.onTimeRate != null && st.onTimeRate >= 80 ? 'good' : null),
+          statTile('Kechikib qaytarilgan', st.late, st.avgDays == null ? '' : `O'rtacha o'qish: ${st.avgDays} kun`, st.late ? 'bad' : null),
+          statTile('Hozir muddati o\'tgan', st.overdueNow.length, 'Bugungi holat', st.overdueNow.length ? 'bad' : 'good'),
+          statTile('Yangi kitobxonlar', st.newReaders, statsAllTime ? 'Tasdiqlangan arizalar' : 'Shu oyda tasdiqlangan'),
+          statTile('Buyurtma / Uzaytirish', `${st.reservations} / ${st.renewals}`, 'Zakaz va uzaytirish so\'rovlari')
+        ].join('');
+
+        document.getElementById('statsTrendTable').innerHTML = `<table class="w-full text-[11px] text-center"><tr class="text-slate-500">${st.trend.map(t => `<th class="font-semibold px-1">${monthLabel(t.ym, true)}</th>`).join('')}</tr>
+          <tr><td colspan="12" class="text-left text-[10px] text-slate-400 pt-1">Berilgan</td></tr>
+          <tr class="text-slate-900 font-bold">${st.trend.map(t => `<td>${t.issued}</td>`).join('')}</tr>
+          <tr><td colspan="12" class="text-left text-[10px] text-slate-400 pt-1">Qaytarilgan</td></tr>
+          <tr class="text-slate-900 font-bold">${st.trend.map(t => `<td>${t.returned}</td>`).join('')}</tr></table>`;
+
+        document.getElementById('statsTopBooksEmpty').classList.toggle('hidden', st.topBooks.length > 0);
+        document.getElementById('statsCategoryEmpty').classList.toggle('hidden', st.byCategory.length > 0);
+        document.getElementById('statsTopBooksWrap').classList.toggle('hidden', st.topBooks.length === 0);
+        document.getElementById('statsCategoryWrap').classList.toggle('hidden', st.byCategory.length === 0);
+        const bh = Math.max(160, st.topBooks.length * 28 + 30);
+        document.getElementById('statsTopBooksWrap').style.height = bh + 'px';
+        document.getElementById('statsCategoryWrap').style.height = Math.max(140, st.byCategory.length * 28 + 30) + 'px';
+
+        document.getElementById('statsTopReaders').innerHTML = rankTable(['Kitobxon', 'Guvohnoma', 'Kitob'],
+          st.topReaders.map(t => [escapeHtml(t.reader.name) + (t.overdue ? ' <span class="text-rose-600 font-bold">⚠️</span>' : ''), escapeHtml(t.reader.cardNo), t.n]), "Bu davrda kitob olinmagan");
+        document.getElementById('statsByGroup').innerHTML = rankTable(['Tashkilot / guruh', 'Kitob'],
+          st.byGroup.slice(0, 10).map(g => [escapeHtml(g[0]), g[1]]), "Ma'lumot yo'q");
+        document.getElementById('statsTopRated').innerHTML = rankTable(['Kitob', 'Baho'],
+          st.topRated.map(t => [escapeHtml(t.book.title), `⭐ ${t.avg} <span class="text-slate-400 font-normal">(${t.n})</span>`]), "Hali baho qo'yilmagan");
+        document.getElementById('statsOverdueList').innerHTML = rankTable(['Kitobxon', 'Telefon', 'Kitob', 'Kechikish'],
+          st.overdueNow.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 15).map(l => {
+            const r = getReaderById(l.readerId), b = getBookById(l.bookId);
+            return [escapeHtml(r.name), escapeHtml(r.phone), escapeHtml(b.title), `${-diffDaysFromToday(l.dueDate)} kun`];
+          }), "Muddati o'tgan kitob yo'q 🎉");
+
+        requestAnimationFrame(() => renderStatsCharts(st));
+        window.__avtoyulLastStats = st;
+      }
+
+      async function exportStatsExcel() {
+        const st = window.__avtoyulLastStats;
+        if (!st) return;
+        if (typeof ExcelJS === 'undefined') { showToast("Excel kutubxonasi yuklanmagan (internetni tekshiring).", 'error'); return; }
+        const period = st.allTime ? 'Barcha vaqt' : monthLabel(st.ym);
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Avtoyul Kutubxona';
+        const head = (ws, cols) => {
+          ws.columns = cols;
+          const r = ws.getRow(1);
+          r.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+          r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B253C' } };
+          r.alignment = { vertical: 'middle' };
+          ws.views = [{ state: 'frozen', ySplit: 1 }];
+        };
+        const s1 = wb.addWorksheet('Umumiy');
+        head(s1, [{ header: "Ko'rsatkich", key: 'k', width: 38 }, { header: period, key: 'v', width: 20 }]);
+        [
+          ['Berilgan kitoblar', st.issued], ['Kitob olgan kitobxonlar', st.activeReaders],
+          ['Qaytarilgan kitoblar', st.returned], ['Kechikib qaytarilgan', st.late],
+          ["O'z vaqtida qaytarish, %", st.onTimeRate == null ? '—' : st.onTimeRate],
+          ["O'rtacha o'qish muddati, kun", st.avgDays == null ? '—' : st.avgDays],
+          ["Hozir muddati o'tgan", st.overdueNow.length], ['Yangi kitobxonlar', st.newReaders],
+          ['Buyurtmalar (zakaz)', st.reservations], ["Uzaytirish so'rovlari", st.renewals],
+          ['Hisobot sanasi', getOffsetDateStr(0)]
+        ].forEach(([k, v]) => s1.addRow({ k, v }));
+        const s2 = wb.addWorksheet('Oylik trend');
+        head(s2, [{ header: 'Oy', key: 'm', width: 16 }, { header: 'Berilgan', key: 'i', width: 12 }, { header: 'Qaytarilgan', key: 'r', width: 14 }]);
+        st.trend.forEach(t => s2.addRow({ m: monthLabel(t.ym), i: t.issued, r: t.returned }));
+        const s3 = wb.addWorksheet('Top kitoblar');
+        head(s3, [{ header: '№', key: 'n', width: 5 }, { header: 'Kod', key: 'c', width: 10 }, { header: 'Kitob', key: 't', width: 50 }, { header: "Bo'lim", key: 'g', width: 30 }, { header: 'Berilgan', key: 'v', width: 10 }]);
+        st.topBooks.forEach((t, i) => s3.addRow({ n: i + 1, c: t.book.code, t: t.book.title, g: t.book.category, v: t.n }));
+        const s4 = wb.addWorksheet("Bo'limlar");
+        head(s4, [{ header: "Bo'lim", key: 'c', width: 40 }, { header: 'Berilgan', key: 'v', width: 10 }]);
+        st.byCategory.forEach(c => s4.addRow({ c: c[0], v: c[1] }));
+        const s5 = wb.addWorksheet('Faol kitobxonlar');
+        head(s5, [{ header: '№', key: 'n', width: 5 }, { header: 'Kitobxon', key: 'r', width: 32 }, { header: 'Guvohnoma', key: 'c', width: 12 }, { header: 'Guruh', key: 'g', width: 40 }, { header: 'Kitob', key: 'v', width: 8 }]);
+        st.topReaders.forEach((t, i) => s5.addRow({ n: i + 1, r: t.reader.name, c: t.reader.cardNo, g: t.reader.group, v: t.n }));
+        const s6 = wb.addWorksheet('Tashkilotlar');
+        head(s6, [{ header: 'Tashkilot / guruh', key: 'g', width: 50 }, { header: 'Kitob', key: 'v', width: 8 }]);
+        st.byGroup.forEach(g => s6.addRow({ g: g[0], v: g[1] }));
+        const s7 = wb.addWorksheet("Muddati o'tganlar");
+        head(s7, [{ header: 'Kitobxon', key: 'r', width: 30 }, { header: 'Telefon', key: 'p', width: 18 }, { header: 'Kitob', key: 't', width: 45 }, { header: 'Muddat', key: 'd', width: 12 }, { header: 'Kechikish (kun)', key: 'k', width: 14 }]);
+        st.overdueNow.forEach(l => {
+          const r = getReaderById(l.readerId), b = getBookById(l.bookId);
+          s7.addRow({ r: r.name, p: r.phone, t: b.title, d: l.dueDate, k: -diffDaysFromToday(l.dueDate) });
+        });
+        const s8 = wb.addWorksheet('Reyting');
+        head(s8, [{ header: 'Kitob', key: 't', width: 50 }, { header: "O'rtacha baho", key: 'a', width: 14 }, { header: 'Baholar soni', key: 'n', width: 12 }]);
+        st.topRated.forEach(t => s8.addRow({ t: t.book.title, a: t.avg, n: t.n }));
+
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Avtoyul_Kutubxona_statistika_${st.allTime ? 'barcha_vaqt' : st.ym}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        showToast('📊 Statistika Excel faylga yuklandi.', 'success');
+      }
+
+      document.addEventListener('change', (ev) => {
+        if (ev.target && ev.target.id === 'statsMonthInput') { statsAllTime = false; renderStatsSection(true); }
+      });
+      document.addEventListener('click', (ev) => {
+        const t = ev.target;
+        const scope = t.closest('[data-stats-scope]');
+        if (scope) { statsAllTime = scope.getAttribute('data-stats-scope') === 'all'; renderStatsSection(true); return; }
+        const nav = t.closest('[data-stats-nav]');
+        if (nav) {
+          const inp = document.getElementById('statsMonthInput');
+          inp.value = shiftMonth(inp.value || getOffsetDateStr(0).slice(0, 7), Number(nav.getAttribute('data-stats-nav')));
+          statsAllTime = false;
+          renderStatsSection(true);
+          return;
+        }
+        if (t.closest('#btnStatsExcel')) { exportStatsExcel(); return; }
+        if (t.closest('.nav-tab-btn[data-tab="dashboard"]')) setTimeout(() => renderStatsSection(true), 60);
+      });
+
       let currentReaderBookId = null;
       let currentReaderFontSize = 16;
       let currentReaderDark = false;
@@ -6661,6 +7053,7 @@ function renderAll() {
         renderRoles();
         renderMyCabinet();
         renderRenewalRequests();
+        renderStatsSection();
         if (state.currentLang && state.currentLang !== 'uz') {
           translateDomTree(state.currentLang);
         }
