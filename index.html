@@ -2215,6 +2215,7 @@ function diffDaysFromToday(dueDateStr) {
       function buildInitialState() {
         return {
           activeTab: 'home',
+          currentReaderId: null,
           visitorCount: 1248,
           adminLogin: 'admin',
           adminPassword: 'admin',
@@ -2932,6 +2933,8 @@ function loadState() {
               const savedReaderId = localStorage.getItem('avtoyul_saved_reader_id');
               if (savedReaderId && state.readers.some(r => r.id === savedReaderId)) {
                 state.currentReaderId = savedReaderId;
+              } else {
+                state.currentReaderId = null;
               }
               if (Array.isArray(state.roles)) {
                 const libRole = state.roles.find(r => r.id === 'role_librarian');
@@ -3079,14 +3082,25 @@ function loadState() {
         } catch (e) {}
       }
 
+      function isAuthorizedUser() {
+        if (state.currentUserRole === 'admin' || state.currentUserRole === 'staff') return true;
+        if (state.currentReaderId && (state.readers || []).some(r => r.id === state.currentReaderId)) {
+          return true;
+        }
+        return false;
+      }
+
+      async function saveAndSyncCloud() {
+        saveState();
+        await pushCloudState();
+      }
+
 function saveState() {
         try {
           if (state && state.currentReaderId) {
             localStorage.setItem('avtoyul_saved_reader_id', state.currentReaderId);
           }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          clearTimeout(window.__cloudPushTimer);
-          window.__cloudPushTimer = setTimeout(() => { pushCloudState(); }, 400);
         } catch (e) {
           // Ignore storage errors in sandboxed context
         }
@@ -4675,7 +4689,7 @@ function renderReaders() {
           return;
         }
         const readers = state.readers || [];
-        let currentReader = readers.find(r => r.id === state.currentReaderId) || readers[0];
+        let currentReader = state.currentReaderId ? readers.find(r => r.id === state.currentReaderId) : null;
 
         document.getElementById('reserveBookIdInput').value = book.id;
         document.getElementById('reserveBookInfoBox').innerHTML = `
@@ -4732,37 +4746,43 @@ function renderReaders() {
 
 function renderMyCabinet() {
         const readers = state.readers || [];
-        // Find logged in reader; default to first reader if none stored
-        let currentReader = readers.find(r => r.id === state.currentReaderId);
-        if (!currentReader && readers.length > 0) {
-          currentReader = readers[0];
-          state.currentReaderId = currentReader.id;
-        }
-        if (!currentReader) return;
-
-        // Header info - Faqat o'zining shaxsiy hisobi
-        const heading = document.getElementById('myCabinetReaderHeading');
-        if (heading) heading.textContent = `${currentReader.name} — Shaxsiy hisob`;
-        const sub = document.getElementById('myCabinetReaderSub');
-        if (sub) sub.textContent = `Guruh: ${currentReader.group} • Guvohnoma: ${currentReader.cardNo} • Tel: ${currentReader.phone}`;
-        const cardBadge = document.getElementById('readerVerifiedCardNo');
-        if (cardBadge) cardBadge.textContent = currentReader.cardNo;
-
-        // Check if pending registration was approved OR still pending
         const pendingBanner = document.getElementById('myCabinetPendingRegAlert');
         const pendingPhoneCheck = localStorage.getItem('avtoyul_pending_phone');
+
+        // Auto-activate if pending phone was approved in Supabase
         if (pendingPhoneCheck) {
           const approvedMatch = readers.find(r => normalizePhone(r.phone).endsWith(pendingPhoneCheck.slice(-9)));
           if (approvedMatch) {
             state.currentReaderId = approvedMatch.id;
-            currentReader = approvedMatch;
             try {
               localStorage.setItem('avtoyul_saved_reader_id', approvedMatch.id);
               localStorage.removeItem('avtoyul_pending_phone');
             } catch (err) {}
             saveState();
-            if (pendingBanner) pendingBanner.classList.add('hidden');
-          } else {
+          }
+        }
+
+        let currentReader = state.currentReaderId ? readers.find(r => r.id === state.currentReaderId) : null;
+
+        const heading = document.getElementById('myCabinetReaderHeading');
+        const sub = document.getElementById('myCabinetReaderSub');
+        const activeGrid = document.getElementById('myCabinetActiveBooksGrid');
+        const histContainer = document.getElementById('myCabinetHistoryList');
+        const myResGrid = document.getElementById('myCabinetReservationsList');
+        const blBanner = document.getElementById('myCabinetBlacklistAlert');
+
+        // If NOT logged in / NOT approved yet -> DO NOT show anyone else's account!
+        if (!currentReader) {
+          if (heading) heading.textContent = "Shaxsiy kabinet (Ro'yxatdan o'tish talab etiladi)";
+          if (sub) sub.textContent = "Kitob va jurnallarni o'qish hamda buyurtma berish uchun ro'yxatdan o'ting yoki telefon raqamingiz bilan kiring.";
+          if (blBanner) blBanner.classList.add('hidden');
+
+          document.getElementById('myCabinetActiveCount').textContent = '0 ta';
+          document.getElementById('myCabinetOverdueCount').textContent = '0 ta';
+          document.getElementById('myCabinetReturnedCount').textContent = '0 ta';
+          document.getElementById('navBadgeMyCabinet').textContent = 'Kirish';
+
+          if (pendingPhoneCheck) {
             const pendApp = (state.pendingRegistrations || []).find(p => p.status === 'pending' && normalizePhone(p.phone).endsWith(pendingPhoneCheck.slice(-9)));
             if (pendApp && pendingBanner) {
               pendingBanner.classList.remove('hidden');
@@ -4770,16 +4790,34 @@ function renderMyCabinet() {
               const pDesc = document.getElementById('myCabinetPendingDesc');
               if (pTitle) pTitle.textContent = `${pendApp.name} — Arizangiz tasdiqlanishini kutmoqda`;
               if (pDesc) pDesc.textContent = `Telefon: ${pendApp.phone} • ${pendApp.group}. Admin yoki Kutubxonachi tasdiqlashi bilan shaxsiy kabinetingiz avtomatik ochiladi.`;
-            } else if (pendingBanner) {
-              pendingBanner.classList.add('hidden');
             }
+          } else if (pendingBanner) {
+            pendingBanner.classList.add('hidden');
           }
-        } else if (pendingBanner) {
-          pendingBanner.classList.add('hidden');
+
+          if (myResGrid) {
+            myResGrid.innerHTML = `<div class="col-span-full p-5 text-center bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <div class="text-sm font-bold text-slate-800">🔒 Shaxsiy kabinet yopiq</div>
+              <p class="text-xs text-slate-500">Ro'yxatdan o'tganingiz va Admin/Kutubxonachi tasdiqlaganidan so'ng o'z kabinetingiz ochiladi.</p>
+            </div>`;
+          }
+          if (activeGrid) {
+            activeGrid.innerHTML = `<div class="col-span-full p-5 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">Ro'yxatdan o'tgandan so'ng olgan kitoblaringiz shu yerda ko'rinadi.</div>`;
+          }
+          if (histContainer) {
+            histContainer.innerHTML = `<div class="p-4 text-center text-slate-400 text-xs">Tarix mavjud emas</div>`;
+          }
+          return;
         }
 
+        // Logged-in & approved reader: hide pending banner
+        if (pendingBanner) pendingBanner.classList.add('hidden');
+
+        // Header info - Faqat o'zining shaxsiy hisobi
+        if (heading) heading.textContent = `${currentReader.name} — Shaxsiy hisob`;
+        if (sub) sub.textContent = `Guruh: ${currentReader.group} • Guvohnoma: ${currentReader.cardNo} • Tel: ${currentReader.phone}`;
+
         // Blacklist banner in My Cabinet
-        const blBanner = document.getElementById('myCabinetBlacklistAlert');
         const blReason = document.getElementById('myCabinetBlacklistReasonText');
         if (blBanner) {
           if (currentReader.isBlacklisted) {
@@ -4791,7 +4829,6 @@ function renderMyCabinet() {
         }
 
         // My Reservations List
-        const myResGrid = document.getElementById('myCabinetReservationsList');
         if (myResGrid) {
           const myRes = (state.reservations || []).filter(r => r.readerId === currentReader.id);
           if (myRes.length === 0) {
@@ -4832,8 +4869,6 @@ function renderMyCabinet() {
           overdueSub.textContent = overdueLoans.length > 0 ? `${overdueLoans.length} ta kitob kechikdi!` : 'Muddati o`tgan kitob yo`q';
         }
 
-        // Active books grid
-        const activeGrid = document.getElementById('myCabinetActiveBooksGrid');
         if (activeLoans.length === 0) {
           activeGrid.innerHTML = `
             <div class="col-span-full p-6 text-center text-slate-500 bg-slate-50 rounded-xl border border-slate-200">
@@ -4843,7 +4878,6 @@ function renderMyCabinet() {
         } else {
           activeGrid.innerHTML = activeLoans.map(loan => {
             const book = getBookById(loan.bookId);
-            const days = diffDaysFromToday(loan.dueDate);
             return `
               <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-cyan-500/40 transition flex flex-col justify-between gap-3">
                 <div class="space-y-1">
@@ -4852,7 +4886,7 @@ function renderMyCabinet() {
                     ${getLoanDueStatusBadge(loan)}
                   </div>
                   <h4 class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(book.title)}</h4>
-                  <p class="text-xs text-slate-500">${escapeHtml(book.author)} &bull; ${escapeHtml(book.shelf)}</p>
+                  <p class="text-xs text-slate-500">${escapeHtml(book.author)} &bull; ${escapeHtml(formatBookLocation(book))}</p>
                   <p class="text-xs text-slate-600 pt-1">
                     Olingan: <strong>${formatDateUz(loan.issueDate)}</strong> &rarr; Topshirish: <strong class="text-indigo-700">${formatDateUz(loan.dueDate)}</strong>
                   </p>
@@ -4870,8 +4904,6 @@ function renderMyCabinet() {
           }).join('');
         }
 
-        // Returned history list
-        const histContainer = document.getElementById('myCabinetHistoryList');
         if (returnedLoans.length === 0) {
           histContainer.innerHTML = `<div class="p-4 text-center text-slate-400 text-xs">Avval o'qilgan kitoblar tarixi hozircha bo'sh</div>`;
         } else {
@@ -4896,272 +4928,6 @@ function renderMyCabinet() {
           }).join('');
         }
       }
-
-            function getLinkBrandTheme(lnk, idx) {
-        const title = (lnk.title || '').toLowerCase();
-        const cat = (lnk.category || '').toLowerCase();
-        if (title.includes('resurs') || cat.includes('resurs')) {
-          return {
-            icon: '🛣️',
-            bar: 'from-cyan-500 via-sky-500 to-blue-600',
-            iconBg: 'from-cyan-500 to-blue-600',
-            badge: 'bg-cyan-50 text-cyan-800 border-cyan-200',
-            btn: 'bg-cyan-50 text-cyan-800 group-hover:bg-cyan-600 group-hover:text-white',
-            borderHover: 'hover:border-cyan-400'
-          };
-        }
-        if (title.includes('norma') || cat.includes('normativ')) {
-          return {
-            icon: '⚖️',
-            bar: 'from-indigo-500 via-violet-500 to-purple-600',
-            iconBg: 'from-indigo-500 to-purple-600',
-            badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-            btn: 'bg-indigo-50 text-indigo-800 group-hover:bg-indigo-600 group-hover:text-white',
-            borderHover: 'hover:border-indigo-400'
-          };
-        }
-        if (title.includes('ilm') || cat.includes('ilmiy')) {
-          return {
-            icon: '🎓',
-            bar: 'from-emerald-500 via-teal-500 to-cyan-600',
-            iconBg: 'from-emerald-500 to-teal-600',
-            badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-            btn: 'bg-emerald-50 text-emerald-800 group-hover:bg-emerald-600 group-hover:text-white',
-            borderHover: 'hover:border-emerald-400'
-          };
-        }
-        if (title.includes('ai') || title.includes('lab') || cat.includes('laboratoriya')) {
-          return {
-            icon: '🤖',
-            bar: 'from-amber-500 via-orange-500 to-rose-500',
-            iconBg: 'from-amber-500 to-rose-500',
-            badge: 'bg-amber-50 text-amber-900 border-amber-200',
-            btn: 'bg-amber-50 text-amber-900 group-hover:bg-orange-600 group-hover:text-white',
-            borderHover: 'hover:border-amber-400'
-          };
-        }
-        const fallbacks = [
-          { icon: '🌐', bar: 'from-sky-500 to-blue-600', iconBg: 'from-sky-500 to-blue-600', badge: 'bg-sky-50 text-sky-800 border-sky-200', btn: 'bg-sky-50 text-sky-800 group-hover:bg-sky-600 group-hover:text-white', borderHover: 'hover:border-sky-400' },
-          { icon: '🚀', bar: 'from-fuchsia-500 to-purple-600', iconBg: 'from-fuchsia-500 to-purple-600', badge: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200', btn: 'bg-fuchsia-50 text-fuchsia-800 group-hover:bg-fuchsia-600 group-hover:text-white', borderHover: 'hover:border-fuchsia-400' }
-        ];
-        return fallbacks[idx % fallbacks.length];
-      }
-
-      function renderUsefulLinks() {
-        const grid = document.getElementById('usefulLinksGrid');
-        const links = state.usefulLinks || [];
-        const badge = document.getElementById('navBadgeLinks');
-        if (badge) badge.textContent = `${links.length} ta`;
-
-        const homeGrid = document.getElementById('homeUsefulLinksGrid');
-        if (homeGrid) {
-          homeGrid.innerHTML = links.map((lnk, idx) => {
-            const th = getLinkBrandTheme(lnk, idx);
-            const domain = escapeHtml((lnk.url || '').replace(/^https?:\/\//, '').split('/')[0]);
-            return `
-              <a href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer" class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white ${th.borderHover} shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
-                <div class="h-1.5 w-full bg-gradient-to-r ${th.bar}"></div>
-                <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
-                  <div class="space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${th.iconBg} text-white flex items-center justify-center text-lg shadow-sm shrink-0">
-                        ${th.icon}
-                      </div>
-                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${th.badge}">${escapeHtml(lnk.category || 'Platforma')}</span>
-                    </div>
-                    <div>
-                      <h4 class="font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-[#00668c] transition">${escapeHtml(lnk.title)}</h4>
-                      <p class="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(lnk.desc || '')}</p>
-                    </div>
-                  </div>
-                  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-mono text-slate-400 truncate">${domain}</span>
-                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${th.btn} transition shrink-0">
-                      Ochish &rarr;
-                    </span>
-                  </div>
-                </div>
-              </a>
-            `;
-          }).join('');
-        }
-
-        if (!grid) return;
-        const canEditLinks = hasPermission('books_manage') || hasPermission('journals_manage') || state.currentUserRole === 'admin';
-
-        if (links.length === 0) {
-          grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">Hozircha foydali havolalar qo'shilmagan.</div>`;
-          return;
-        }
-
-        grid.innerHTML = links.map((lnk, idx) => {
-          const th = getLinkBrandTheme(lnk, idx);
-          const domain = escapeHtml((lnk.url || '').replace(/^https?:\/\//, ''));
-          return `
-            <div class="group relative overflow-hidden bg-white rounded-2xl border border-slate-200 ${th.borderHover} shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between">
-              <div class="h-1.5 w-full bg-gradient-to-r ${th.bar}"></div>
-              <div class="p-5 flex-1 flex flex-col justify-between gap-4">
-                <div class="space-y-3">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${th.iconBg} text-white flex items-center justify-center text-xl shadow-sm shrink-0">
-                      ${th.icon}
-                    </div>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${th.badge}">${escapeHtml(lnk.category || 'Platforma')}</span>
-                  </div>
-                  <div>
-                    <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(lnk.title)}</h3>
-                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(lnk.desc || '')}</p>
-                    <p class="text-[11px] font-mono text-slate-400 mt-1.5 truncate" title="${escapeHtml(lnk.url)}">🔗 ${domain}</p>
-                  </div>
-                </div>
-                <div class="pt-3 border-t border-slate-100 space-y-2">
-                  <a href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r ${th.bar} text-white hover:opacity-95 transition shadow-xs">
-                    🌐 Platformaga o'tish &rarr;
-                  </a>
-                  ${canEditLinks ? `
-                  <div class="flex items-center justify-between gap-2 pt-1 text-xs">
-                    <button type="button" data-action="edit-link" data-link-id="${escapeHtml(lnk.id)}" class="text-slate-500 hover:text-slate-800 font-semibold transition">✏️ Tahrirlash</button>
-                    <button type="button" data-action="delete-link" data-link-id="${escapeHtml(lnk.id)}" class="text-rose-600 hover:text-rose-800 font-semibold transition">🗑️ O'chirish</button>
-                  </div>` : ''}
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-
-function renderHome() {
-        const hb = document.getElementById('homeBooksCount');
-        if (hb) hb.textContent = `${(state.books || []).length} ta`;
-        const hj = document.getElementById('homeJournalsCount');
-        if (hj) hj.textContent = `${(state.journals || []).length} ta`;
-        const hv = document.getElementById('homeVisitorsCount');
-        const vc = document.getElementById('visitorCountDisplay');
-        if (hv && vc) hv.textContent = vc.textContent;
-      }
-
-      function renderPendingRegistrations() {
-        const card = document.getElementById('pendingRegistrationsCard');
-        const listEl = document.getElementById('pendingRegistrationsList');
-        const badgeEl = document.getElementById('pendingRegCountBadge');
-        if (!card || !listEl) return;
-
-        const pending = (state.pendingRegistrations || []).filter(p => p.status === 'pending');
-        if (badgeEl) badgeEl.textContent = pending.length;
-
-        if (pending.length === 0) {
-          const dashBox = document.getElementById('dashboardPendingRegBox');
-          if (dashBox) dashBox.classList.add('hidden');
-          const resBox = document.getElementById('reservationsPendingRegBox');
-          if (resBox) resBox.classList.add('hidden');
-          listEl.innerHTML = `<div class="col-span-full text-xs text-amber-800/80 py-2">Hozircha tasdiqlash kutilayotgan yangi arizalar yo'q.</div>`;
-          return;
-        }
-
-        const buildCardHtml = (app) => `
-          <div class="bg-white rounded-xl border border-amber-300 p-3.5 shadow-xs space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="font-bold text-sm text-slate-900">${escapeHtml(app.name)}</div>
-                <div class="text-xs font-semibold text-[#00668c]">📱 ${escapeHtml(app.phone)}</div>
-              </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Kutilmoqda</span>
-            </div>
-            <div class="text-xs text-slate-600 space-y-0.5 bg-slate-50 p-2 rounded-lg border border-slate-100">
-              <div><strong>Tashkilot:</strong> ${escapeHtml(app.org || '—')}</div>
-              <div><strong>Bo'lim:</strong> ${escapeHtml(app.dept || '—')} &bull; <strong>Lavozim:</strong> ${escapeHtml(app.pos || '—')}</div>
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-1">
-              <button type="button" data-action="reject-reg" data-reg-id="${escapeHtml(app.id)}" class="px-3 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">❌ Rad etish</button>
-              <button type="button" data-action="approve-reg" data-reg-id="${escapeHtml(app.id)}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">✅ Tasdiqlash</button>
-            </div>
-          </div>
-        `;
-
-        const dashBox = document.getElementById('dashboardPendingRegBox');
-        const dashList = document.getElementById('dashboardPendingRegList');
-        const dashCount = document.getElementById('dashPendingRegCount');
-        if (dashBox && dashList) {
-          dashBox.classList.toggle('hidden', pending.length === 0);
-          if (dashCount) dashCount.textContent = pending.length;
-          dashList.innerHTML = pending.map(buildCardHtml).join('');
-        }
-
-        const resBox = document.getElementById('reservationsPendingRegBox');
-        const resList = document.getElementById('reservationsPendingRegList');
-        const resCount = document.getElementById('resPendingRegCount');
-        if (resBox && resList) {
-          resBox.classList.toggle('hidden', pending.length === 0);
-          if (resCount) resCount.textContent = pending.length;
-          resList.innerHTML = pending.map(buildCardHtml).join('');
-        }
-
-        listEl.innerHTML = pending.map(app => `
-          <div class="bg-white rounded-xl border border-amber-300 p-3.5 shadow-xs space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="font-bold text-sm text-slate-900">${escapeHtml(app.name)}</div>
-                <div class="text-xs font-semibold text-[#00668c]">📱 ${escapeHtml(app.phone)}</div>
-              </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Kutilmoqda</span>
-            </div>
-            <div class="text-xs text-slate-600 space-y-0.5 bg-slate-50 p-2 rounded-lg border border-slate-100">
-              <div><strong>Tashkilot:</strong> ${escapeHtml(app.org || '—')}</div>
-              <div><strong>Bo'lim:</strong> ${escapeHtml(app.dept || '—')} &bull; <strong>Lavozim:</strong> ${escapeHtml(app.pos || '—')}</div>
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-1">
-              <button type="button" data-action="reject-reg" data-reg-id="${escapeHtml(app.id)}" class="px-3 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">❌ Rad etish</button>
-              <button type="button" data-action="approve-reg" data-reg-id="${escapeHtml(app.id)}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">✅ Tasdiqlash</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      function renderRoles() {
-        const grid = document.getElementById('rolesGridContainer');
-        if (!grid) return;
-        const roles = state.roles || [];
-        const permLabels = {
-          reservations: '📦 Buyurtmalar (Zakaz)',
-          circulation: '📋 Oldi-berdi jurnali',
-          overdue: '⏰ Muddati o‘tganlar',
-          readers: '👥 Kitobxonlar & Tasdiqlash',
-          books_manage: '📚 Kitob va PDF qo‘shish',
-          journals_manage: '📰 Jurnal qo‘shish',
-          dashboard: '📊 KPI & Excel hisobot'
-        };
-
-        if (roles.length === 0) {
-          grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-500">Hozircha qo'shimcha rollar yaratilmagan.</div>`;
-          return;
-        }
-
-        grid.innerHTML = roles.map(role => `
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-[#00668c] border border-cyan-200">Xodim roli</span>
-                  <h3 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(role.name)}</h3>
-                </div>
-                <div class="text-right text-xs">
-                  <div class="text-slate-500">Login: <strong class="font-mono text-slate-900">${escapeHtml(role.login)}</strong></div>
-                  <div class="text-slate-500">Parol: <strong class="font-mono text-slate-900">${escapeHtml(role.password)}</strong></div>
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
-                ${(role.permissions || []).map(p => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">${permLabels[p] || p}</span>`).join('')}
-              </div>
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" data-action="edit-role" data-role-id="${escapeHtml(role.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">✏️ Tahrirlash</button>
-              <button type="button" data-action="delete-role" data-role-id="${escapeHtml(role.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">🗑️ O'chirish</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
 function renderAll() {
         renderKPIs();
         renderDashboard();
@@ -5633,6 +5399,7 @@ function renderAll() {
 
           state.loans.unshift(newLoan);
           saveState();
+          pushCloudState();
           closeModal('modalIssueBook');
           renderAll();
           const book = getBookById(bookId);
@@ -5712,6 +5479,7 @@ function renderAll() {
           }
 
           saveState();
+          pushCloudState();
           closeModal('modalBookForm');
           renderAll();
         });
@@ -5733,6 +5501,7 @@ function renderAll() {
 
           saveState();
           document.getElementById('formReader').reset();
+          pushCloudState();
           closeModal('modalReaderForm');
           renderAll();
           showToast(`Kitobxon ${name} ro'yxatga olindi!`, 'success');
@@ -5763,6 +5532,7 @@ function renderAll() {
             closeModal('modalReturnBook');
             renderAll();
             const book = getBookById(loan.bookId);
+            pushCloudState();
             showToast(`"${book.title}" kitobi qaytarib olindi va javonga qo'shildi!`, 'success');
           }
         });
@@ -5822,6 +5592,7 @@ function renderAll() {
               loan.dueDate = curDue.toISOString().split('T')[0];
               saveState();
               renderAll();
+              pushCloudState();
               showToast(`Topshirish muddati 7 kunga (${formatDateUz(loan.dueDate)} gacha) uzaytirildi!`, 'success');
             }
           } else if (action === 'copy-reminder') {
@@ -5854,11 +5625,17 @@ function renderAll() {
             state.books = state.books.filter(b => b.id !== bookId);
             saveState();
             renderAll();
+            pushCloudState();
             showToast(`"${book.title}" katalogdan o'chirildi.`, 'info');
           } else if (action === 'issue-to-reader') {
             const readerId = actionBtn.getAttribute('data-reader-id');
             openIssueModal(null, readerId);
                     } else if (action === 'read-journal') {
+            if (!isAuthorizedUser()) {
+              showToast("🔒 Jurnallarni o'qish uchun avval ro'yxatdan o'ting va Admin/Kutubxonachi tasdiqlashini kuting!", "warning");
+              openModal('modalReaderRegister');
+              return;
+            }
             const jId = actionBtn.getAttribute('data-journal-id');
             const item = (state.journals || []).find(x => x.id === jId);
             if (item) {
@@ -5890,6 +5667,11 @@ function renderAll() {
               });
             }
           } else if (action === 'listen-journal') {
+            if (!isAuthorizedUser()) {
+              showToast("🔒 Audio tinglash uchun avval ro'yxatdan o'ting va tasdiqlashni kuting!", "warning");
+              openModal('modalReaderRegister');
+              return;
+            }
             const jId = actionBtn.getAttribute('data-journal-id');
             const item = (state.journals || []).find(x => x.id === jId);
             if (item) {
@@ -5937,14 +5719,30 @@ function renderAll() {
             state.journals = (state.journals || []).filter(x => x.id !== jId);
             saveState();
             renderAll();
+            pushCloudState();
             showToast("Jurnal soni o'chirildi.", 'info');
           } else if (action === 'read-ebook') {
+            if (!isAuthorizedUser()) {
+              showToast("🔒 Kitoblarni o'qish uchun avval ro'yxatdan o'ting va Admin/Kutubxonachi tasdiqlashini kuting!", "warning");
+              openModal('modalReaderRegister');
+              return;
+            }
             const bookId = actionBtn.getAttribute('data-book-id');
             openEbookReader(bookId);
           } else if (action === 'listen-audio') {
+            if (!isAuthorizedUser()) {
+              showToast("🔒 Audio kitoblarni tinglash uchun avval ro'yxatdan o'ting va tasdiqlashni kuting!", "warning");
+              openModal('modalReaderRegister');
+              return;
+            }
             const bookId = actionBtn.getAttribute('data-book-id');
             startAudioPlayerForBook(bookId);
           } else if (action === 'reserve-book') {
+            if (!isAuthorizedUser()) {
+              showToast("🔒 Kitob band qilish (zakaz) uchun avval ro'yxatdan o'ting va Admin/Kutubxonachi tasdiqlashini kuting!", "warning");
+              openModal('modalReaderRegister');
+              return;
+            }
             const bookId = actionBtn.getAttribute('data-book-id');
             openReserveModal(bookId);
           } else if (action === 'open-blacklist-modal') {
@@ -5963,6 +5761,7 @@ function renderAll() {
               r.isBlacklisted = false;
               r.blacklistReason = '';
               saveState();
+              pushCloudState();
               renderAll();
               showToast(`✅ ${r.name} Qora ro'yxatdan chiqarildi!`, 'success');
             }
@@ -5972,6 +5771,7 @@ function renderAll() {
             if (res) {
               res.status = 'ready';
               saveState();
+              pushCloudState();
               renderAll();
               showToast(`Buyurtma (${res.id}) tayyorlab qo'yildi!`, 'success');
             }
@@ -5994,6 +5794,7 @@ function renderAll() {
               res.status = 'picked_up';
               res.loanId = newLoanId;
               saveState();
+              pushCloudState();
               renderAll();
               showToast(`Kitob olib ketildi! Oldi-berdi jurnaliga (${newLoanId}) yozildi.`, 'success');
             }
@@ -6012,6 +5813,7 @@ function renderAll() {
               }
               saveState();
               renderAll();
+              pushCloudState();
               showToast(`Buyurtma (${res.id}) qaytarib olindi va yopildi!`, 'success');
             }
           } else if (action === 'res-cancel') {
@@ -6020,6 +5822,7 @@ function renderAll() {
             if (res) {
               res.status = 'cancelled';
               saveState();
+              pushCloudState();
               renderAll();
               showToast(`Buyurtma (${res.id}) bekor qilindi.`, 'info');
             }
@@ -6045,6 +5848,7 @@ function renderAll() {
                 localStorage.removeItem('avtoyul_pending_phone');
               }
               saveState();
+              pushCloudState();
               renderAll();
               showToast(`✅ ${app.name} tasdiqlandi va Kitobxonlar ro'yxatiga (${newReader.cardNo}) qo'shildi!`, 'success');
             }
@@ -6054,6 +5858,7 @@ function renderAll() {
             if (app) {
               app.status = 'rejected';
               saveState();
+              pushCloudState();
               renderAll();
               showToast(`❌ ${app.name} arizasi rad etildi.`, 'info');
             }
@@ -6076,6 +5881,7 @@ function renderAll() {
             state.roles = (state.roles || []).filter(x => x.id !== rId);
             saveState();
             renderAll();
+            pushCloudState();
             showToast("Rol o'chirildi.", "info");
           } else if (action === 'edit-link') {
             const lId = actionBtn.getAttribute('data-link-id');
@@ -6094,6 +5900,7 @@ function renderAll() {
             state.usefulLinks = (state.usefulLinks || []).filter(x => x.id !== lId);
             saveState();
             renderAll();
+            pushCloudState();
             showToast("Havola o'chirildi.", "info");
           }
         });
@@ -6382,6 +6189,7 @@ function renderAll() {
           }
 
           saveState();
+          pushCloudState();
           closeModal('modalJournalIssue');
           renderAll();
         });
@@ -6650,6 +6458,7 @@ function renderAll() {
               showToast(`"${title}" Foydali havolalar bo'limiga qo'shildi!`, 'success');
             }
             saveState();
+            pushCloudState();
             closeModal('modalLinkForm');
             renderAll();
           });
@@ -6702,6 +6511,7 @@ function renderAll() {
               showToast(`Yangi "${name}" roli (Login: ${login}) yaratildi!`, 'success');
             }
             saveState();
+            pushCloudState();
             closeModal('modalRoleForm');
             renderAll();
           });
@@ -6745,7 +6555,7 @@ function renderAll() {
             e.preventDefault();
             const bookId = document.getElementById('reserveBookIdInput').value;
             const readers = state.readers || [];
-            const currentReader = readers.find(r => r.id === state.currentReaderId) || readers[0];
+            const currentReader = state.currentReaderId ? readers.find(r => r.id === state.currentReaderId) : null;
             if (!currentReader) {
               closeModal('modalReserveBook');
               openModal('modalReaderRegister');
@@ -6915,6 +6725,7 @@ function renderAll() {
               r.blacklistedAt = getOffsetDateStr(0);
               r.blacklistedBy = state.currentRoleName || 'Admin';
               saveState();
+              pushCloudState();
               closeModal('modalBlacklistReader');
               renderAll();
               showToast(`⛔ ${r.name} Qora ro'yxatga kiritildi!`, 'warning');
