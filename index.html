@@ -756,6 +756,14 @@
     <!-- ================= TAB 2: CIRCULATION (OLDI-BERDI JURNALI) ================= -->
     <!-- ================= TAB: BUYURTMALAR (ZAKAZ / OLIB KETISH VA QAYTARISH) ================= -->
     <section id="tab-reservations" class="tab-panel hidden space-y-5 animate-fade-in">
+      <!-- Muddatni uzaytirish so'rovlari (4-bosqich) -->
+      <div id="renewalRequestsBox" class="hidden bg-sky-50 border-2 border-sky-300 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <h3 class="text-sm sm:text-base font-black text-sky-950 flex items-center gap-2">
+          <span>⏳</span><span>Muddatni uzaytirish so'rovlari</span>
+          <span id="renewalRequestsCount" class="px-2 py-0.5 rounded-full text-xs font-black bg-sky-600 text-white">0</span>
+        </h3>
+        <div id="renewalRequestsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
       <!-- Pending Registration Alerts Banner (Kutubxonachi uchun ham darhol ko'rinadi) -->
       <div id="reservationsPendingRegBox" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3105,6 +3113,8 @@ function loadState() {
         state.reservations = [];
         state.pendingRegistrations = [];
         state.roles = [];
+        state.renewals = [];
+        state.waitlist = [];
         state.currentReaderId = null;
         delete state.adminLogin;
         delete state.adminPassword;
@@ -3386,6 +3396,8 @@ function loadState() {
           state.readers = [];
           state.loans = [];
           state.reservations = [];
+          state.renewals = [];
+          state.waitlist = [];
           state.myApplication = null;
           return false;
         }
@@ -3397,6 +3409,8 @@ function loadState() {
           state.readers = [c.reader];
           state.loans = Array.isArray(c.loans) ? c.loans : [];
           state.reservations = Array.isArray(c.reservations) ? c.reservations : [];
+          state.renewals = Array.isArray(c.renewals) ? c.renewals : [];
+          state.waitlist = Array.isArray(c.waitlist) ? c.waitlist : [];
           state.currentReaderId = c.reader.id;
           state.myApplication = null;
           if (!wasLoggedIn && state.hadPendingApplication) {
@@ -3410,6 +3424,8 @@ function loadState() {
         state.readers = [];
         state.loans = [];
         state.reservations = [];
+        state.renewals = [];
+        state.waitlist = [];
         if (c.status === 'pending' || c.status === 'rejected') {
           state.myApplication = Object.assign({}, c.application || {}, { status: c.status });
           state.hadPendingApplication = c.status === 'pending';
@@ -3447,13 +3463,27 @@ function loadState() {
 
           // ===== Xodim rejimi: to'liq ma'lumot =====
           if (isStaffSession() && isStaffRole()) {
-            const [mainResp, regResp, resResp, rdrResp, pubResp] = await Promise.all([
+            const [mainResp, regResp, resResp, rdrResp, pubResp, renResp, waitResp, revResp] = await Promise.all([
               fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.main&select=data,updated_at`, { headers: getSupabaseHeaders(cfg) }),
               fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.reg_*&select=id,data`, { headers: getSupabaseHeaders(cfg) }),
               fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.res_*&select=id,data`, { headers: getSupabaseHeaders(cfg) }),
               fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.rdr_*&select=id,data`, { headers: getSupabaseHeaders(cfg) }),
-              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.public&select=data`, { headers: getSupabaseHeaders(cfg) })
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.public&select=data`, { headers: getSupabaseHeaders(cfg) }),
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.ren_*&select=data`, { headers: getSupabaseHeaders(cfg) }),
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.wait_*&select=data`, { headers: getSupabaseHeaders(cfg) }),
+              fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.rev_*&select=data`, { headers: getSupabaseHeaders(cfg) })
             ]);
+            const rowsData = async (resp) => {
+              if (!resp.ok) return null;
+              const rows = await resp.json();
+              return Array.isArray(rows) ? rows.map(r => r.data).filter(Boolean) : null;
+            };
+            const renData = await rowsData(renResp);
+            if (renData) state.renewals = renData;
+            const waitData = await rowsData(waitResp);
+            if (waitData) state.waitlist = waitData;
+            const revData = await rowsData(revResp);
+            if (revData) state.reviews = revData;
 
             if (!mainResp.ok) await logCloudError('pull main', mainResp);
 
@@ -3558,6 +3588,13 @@ function loadState() {
               }
             }
           }
+          try {
+            const revResp = await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.rev_*&select=data`, { headers: getSupabaseHeaders(cfg) });
+            if (revResp.ok) {
+              const rows = await revResp.json();
+              if (Array.isArray(rows)) state.reviews = rows.map(r => r.data).filter(Boolean);
+            }
+          } catch (e) {}
           const activated = await refreshReaderCabinet();
           saveState();
           if (!silent || activated) renderAll();
@@ -4222,6 +4259,7 @@ function getBookActiveLoanCount(bookId) {
               </div>
 
               <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                ${bookExtrasHtml(book, isAvail, isStaffOrAdmin)}
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" data-action="read-ebook" data-book-id="${escapeHtml(book.id)}" class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
                     📖 O'qish (PDF)
@@ -4230,7 +4268,8 @@ function getBookActiveLoanCount(bookId) {
                     🎧 Tinglash
                   </button>
                 </div>
-                ${!isStaffOrAdmin ? `
+                ${!isStaffOrAdmin && !isAvail ? waitlistButtonHtml(book) : ''}
+                ${!isStaffOrAdmin && isAvail ? `
                 <button type="button" data-action="reserve-book" data-book-id="${escapeHtml(book.id)}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold ${isAvail ? 'bg-[#00668c] text-white hover:bg-[#005270] shadow-xs' : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'} transition">
                   ${isAvail ? '📦 Olib ketishga band qilish (Zakaz)' : '⚠️ Javonda tugagan (Band qilish)'}
                 </button>` : ''}
@@ -4912,6 +4951,306 @@ function renderReaders() {
         if (b.id === 'btnReaderMyCard') { if (state.currentReaderId) showReaderQr(state.currentReaderId, true); return; }
         if (b.getAttribute('data-action') === 'book-qr') showBookQr(b.getAttribute('data-book-id'));
         else showReaderQr(b.getAttribute('data-reader-id'), false);
+      });
+
+      // ================= 4-BOSQICH: UZAYTIRISH, NAVBAT, BAHO VA IZOHLAR =================
+      function addDaysStr(dateStr, n) {
+        const base = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || '')) ? dateStr : getOffsetDateStr(0);
+        const d = new Date(base + 'T12:00:00');
+        d.setDate(d.getDate() + n);
+        return d.toISOString().split('T')[0];
+      }
+
+      function getBookRating(bookId) {
+        const list = (state.reviews || []).filter(r => r.bookId === bookId);
+        if (!list.length) return { avg: 0, count: 0 };
+        const sum = list.reduce((a, r) => a + (Number(r.stars) || 0), 0);
+        return { avg: Math.round((sum / list.length) * 10) / 10, count: list.length };
+      }
+
+      function starsHtml(n) {
+        const k = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
+        return '<span class="text-amber-500">' + '★'.repeat(k) + '</span><span class="text-slate-300">' + '★'.repeat(5 - k) + '</span>';
+      }
+
+      function myWaitFor(bookId) {
+        return (state.waitlist || []).find(w => w.bookId === bookId && w.readerId === state.currentReaderId) || null;
+      }
+
+      function waitCountFor(bookId) {
+        return (state.waitlist || []).filter(w => w.bookId === bookId).length;
+      }
+
+      function myRenewalFor(loanId) {
+        return (state.renewals || []).find(r => r.loanId === loanId) || null;
+      }
+
+      // Kitob kartasidagi qo'shimcha qator: reyting, navbat
+      function bookExtrasHtml(book, isAvail, isStaffOrAdmin) {
+        const rt = getBookRating(book.id);
+        const ratingBtn = `<button type="button" data-action="book-reviews" data-book-id="${escapeHtml(book.id)}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">
+            ${rt.count ? `⭐ ${rt.avg} <span class="text-amber-600/80">(${rt.count})</span>` : '☆ Baho va izohlar'}</button>`;
+        let waitPart = '';
+        if (isStaffOrAdmin) {
+          const n = waitCountFor(book.id);
+          if (n) waitPart = `<span class="px-2 py-1 rounded-lg text-[11px] font-bold bg-violet-50 text-violet-700 border border-violet-200">🔔 Navbatda: ${n}</span>`;
+        }
+        return `<div class="flex flex-wrap items-center gap-1.5">${ratingBtn}${waitPart}</div>`;
+      }
+
+      // Kitobxon uchun: javonda yo'q kitobga navbat tugmasi
+      function waitlistButtonHtml(book) {
+        const mine = myWaitFor(book.id);
+        if (mine) {
+          return `<button type="button" data-action="waitlist-leave" data-book-id="${escapeHtml(book.id)}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-violet-50 text-violet-800 border border-violet-300 hover:bg-violet-100 transition">
+            ✓ Navbatdasiz (${Number(mine.position) || 1}-o'rin) — chiqish</button>`;
+        }
+        return `<button type="button" data-action="waitlist-join" data-book-id="${escapeHtml(book.id)}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-violet-600 text-white hover:bg-violet-700 transition">
+          🔔 Javonda yo'q — navbatga yozilish</button>`;
+      }
+
+      // Kabinetdagi faol kitob kartasiga uzaytirish qismi
+      function renewalPartHtml(loan) {
+        const ren = myRenewalFor(loan.id);
+        if (ren && ren.status === 'pending') {
+          return `<div class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">⏳ Uzaytirish so'rovi (+${escapeHtml(String(ren.days))} kun) ko'rib chiqilmoqda</div>`;
+        }
+        let note = '';
+        if (ren && ren.status === 'rejected') note = `<div class="text-[11px] text-rose-700">❌ Oxirgi uzaytirish so'rovi rad etilgan</div>`;
+        if (ren && ren.status === 'approved') note = `<div class="text-[11px] text-emerald-700">✅ Muddat uzaytirilgan (${formatDateUz(ren.newDue)})</div>`;
+        const count = Number(loan.renewCount) || 0;
+        if (isLoanOverdue(loan)) return note + `<div class="text-[11px] text-rose-700">Muddati o'tgan kitobni uzaytirib bo'lmaydi — kutubxonaga qaytaring.</div>`;
+        if (count >= 2) return note + `<div class="text-[11px] text-slate-500">Uzaytirish limiti tugagan (2 marta).</div>`;
+        return note + `<button type="button" data-action="renew-request" data-loan-id="${escapeHtml(loan.id)}" class="w-full px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:border-[#00668c] hover:text-[#00668c] transition">⏳ Muddatni uzaytirish (${2 - count} ta imkoniyat)</button>`;
+      }
+
+      // Kabinet: kutish navbatidagi kitoblar
+      function myWaitlistHtml() {
+        const mine = (state.waitlist || []).filter(w => w.readerId === state.currentReaderId);
+        if (!mine.length) return '';
+        return mine.map(w => {
+          const b = getBookById(w.bookId);
+          return `<div class="p-3.5 rounded-xl border border-violet-200 bg-violet-50/70 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-bold text-sm text-slate-900">${escapeHtml(b.title)}</div>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-600 text-white">🔔 ${Number(w.position) || 1}-o'rin</span>
+            </div>
+            <div class="text-xs text-slate-600">${w.notified ? "✅ Kitob javonga qaytdi — tezroq band qiling!" : "Kitob qaytishi bilan Telegram orqali xabar beramiz."}</div>
+            <button type="button" data-action="waitlist-leave" data-book-id="${escapeHtml(w.bookId)}" class="text-[11px] font-semibold text-violet-700 hover:underline">Navbatdan chiqish</button>
+          </div>`;
+        }).join('');
+      }
+
+      // Xodim: uzaytirish so'rovlari ro'yxati
+      function renderRenewalRequests() {
+        const box = document.getElementById('renewalRequestsBox');
+        if (!box) return;
+        const pending = (state.renewals || []).filter(r => r.status === 'pending');
+        box.classList.toggle('hidden', !isStaffRole() || pending.length === 0);
+        const cnt = document.getElementById('renewalRequestsCount');
+        if (cnt) cnt.textContent = pending.length;
+        const list = document.getElementById('renewalRequestsList');
+        if (!list) return;
+        list.innerHTML = pending.map(r => {
+          const loan = (state.loans || []).find(l => l.id === r.loanId);
+          const b = getBookById(r.bookId);
+          const reader = getReaderById(r.readerId);
+          const newDue = loan ? addDaysStr(loan.dueDate, Number(r.days) || 7) : '';
+          return `<div class="bg-white rounded-xl border border-sky-300 p-3.5 space-y-2">
+            <div class="font-bold text-sm text-slate-900">${escapeHtml(b.title)}</div>
+            <div class="text-xs text-slate-600">👤 ${escapeHtml(reader.name)} (${escapeHtml(reader.cardNo)}) • ${escapeHtml(reader.phone)}</div>
+            <div class="text-xs text-slate-600">Hozirgi muddat: <b>${loan ? formatDateUz(loan.dueDate) : '—'}</b> → so'ralgan: <b class="text-sky-700">+${escapeHtml(String(r.days))} kun (${newDue ? formatDateUz(newDue) : '—'})</b>${loan && loan.renewCount ? ` • avval ${loan.renewCount} marta uzaytirilgan` : ''}</div>
+            ${!loan || loan.status !== 'active' ? '<div class="text-xs text-rose-700">Bu kitob allaqachon qaytarilgan.</div>' : ''}
+            <div class="flex justify-end gap-2">
+              <button type="button" data-action="renew-reject" data-ren-id="${escapeHtml(r.id)}" class="px-3 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">❌ Rad etish</button>
+              ${loan && loan.status === 'active' ? `<button type="button" data-action="renew-approve" data-ren-id="${escapeHtml(r.id)}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">✅ Uzaytirish</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+        const hdr = document.getElementById('headerPendingOrdersBadge');
+        if (hdr && pending.length) {
+          const base = parseInt(hdr.textContent, 10) || 0;
+          hdr.textContent = base + pending.length;
+        }
+      }
+
+      async function openReviewsDialog(bookId) {
+        const book = getBookById(bookId);
+        const list = (state.reviews || []).filter(r => r.bookId === bookId)
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        const rt = getBookRating(bookId);
+        const me = state.currentReaderId ? (state.readers || []).find(r => r.id === state.currentReaderId) : null;
+        const borrowed = me && (state.loans || []).some(l => l.bookId === bookId && l.readerId === me.id);
+        const mine = me ? list.find(r => r.readerId === me.id) : null;
+        const staff = isStaffRole();
+        const listHtml = list.length ? list.map(r => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-slate-800">${escapeHtml(r.author || 'Kitobxon')}</span>
+              <span>${starsHtml(r.stars)} <span class="text-slate-400 ml-1">${escapeHtml(r.createdAt || '')}</span></span>
+            </div>
+            ${r.text ? `<div class="text-sm text-slate-700 whitespace-pre-line">${escapeHtml(r.text)}</div>` : ''}
+            ${staff ? `<button type="button" data-action="review-del-staff" data-rev-id="${escapeHtml(r.id)}" class="text-[11px] text-rose-600 hover:underline">🗑️ O'chirish (moderatsiya)</button>` : ''}
+          </div>`).join('') : '<div class="text-xs text-slate-500 text-center p-4">Hozircha izoh yo\'q.</div>';
+        let formHtml = '';
+        if (borrowed && !me.isBlacklisted) {
+          const s = mine ? Number(mine.stars) : 5;
+          formHtml = `
+            <form id="reviewForm" data-book-id="${escapeHtml(bookId)}" class="p-3 rounded-xl border-2 border-amber-300 bg-amber-50/60 space-y-2">
+              <div class="text-xs font-bold text-slate-800">${mine ? 'Sizning bahoingizni tahrirlash' : "Bu kitobni o'qigansiz — baho bering"}</div>
+              <div class="flex gap-1" id="reviewStarsPick">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-star="${i}" class="text-2xl leading-none ${i <= s ? 'text-amber-500' : 'text-slate-300'}">★</button>`).join('')}</div>
+              <input type="hidden" id="reviewStarsInput" value="${s}" />
+              <textarea id="reviewTextInput" maxlength="600" rows="3" placeholder="Fikringiz (ixtiyoriy)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm">${escapeHtml(mine ? (mine.text || '') : '')}</textarea>
+              <div class="flex justify-between items-center">
+                ${mine ? `<button type="button" data-action="review-del-own" data-book-id="${escapeHtml(bookId)}" class="text-[11px] text-rose-600 hover:underline">Izohimni o'chirish</button>` : '<span></span>'}
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#00668c] text-white hover:bg-[#005270]">💾 Saqlash</button>
+              </div>
+            </form>`;
+        } else if (!staff) {
+          formHtml = `<p class="text-[11px] text-slate-500">Baho berish uchun ushbu kitobni kutubxonadan olgan bo'lishingiz kerak.</p>`;
+        }
+        showInfoDialog(`⭐ ${book.title}`, `
+          <div class="text-center">${rt.count ? `<div class="text-2xl font-black text-slate-900">${rt.avg} <span class="text-base">${starsHtml(rt.avg)}</span></div><div class="text-xs text-slate-500">${rt.count} ta baho</div>` : ''}</div>
+          ${formHtml}
+          <div class="space-y-2 max-h-[45vh] overflow-y-auto">${listHtml}</div>`);
+        const pick = document.getElementById('reviewStarsPick');
+        if (pick) pick.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('[data-star]');
+          if (!btn) return;
+          const v = Number(btn.getAttribute('data-star'));
+          document.getElementById('reviewStarsInput').value = v;
+          pick.querySelectorAll('[data-star]').forEach(x => {
+            x.className = 'text-2xl leading-none ' + (Number(x.getAttribute('data-star')) <= v ? 'text-amber-500' : 'text-slate-300');
+          });
+        });
+        const form = document.getElementById('reviewForm');
+        if (form) form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const r = await callRpc('kutubxona_review', {
+            p_secret: getReaderSecret(), p_book_id: bookId,
+            p_stars: Number(document.getElementById('reviewStarsInput').value) || 5,
+            p_text: document.getElementById('reviewTextInput').value
+          });
+          if (!r.ok) { showToast("Baho saqlanmadi. Qayta urinib ko'ring.", 'error'); return; }
+          state.reviews = (state.reviews || []).filter(x => x.id !== r.data.id).concat([r.data]);
+          saveState();
+          renderAll();
+          showToast('⭐ Bahoingiz saqlandi. Rahmat!', 'success');
+          openReviewsDialog(bookId);
+        });
+      }
+
+      document.addEventListener('click', async (ev) => {
+        const b = ev.target.closest('[data-action="book-reviews"],[data-action="waitlist-join"],[data-action="waitlist-leave"],[data-action="renew-request"],[data-action="renew-approve"],[data-action="renew-reject"],[data-action="review-del-staff"],[data-action="review-del-own"]');
+        if (!b) return;
+        const action = b.getAttribute('data-action');
+
+        if (action === 'book-reviews') {
+          openReviewsDialog(b.getAttribute('data-book-id'));
+
+        } else if (action === 'waitlist-join') {
+          if (!state.currentReaderId) {
+            showToast("Navbatga yozilish uchun avval ro'yxatdan o'ting yoki kabinetingizga kiring.", 'info');
+            openModal('modalReaderRegister');
+            return;
+          }
+          const r = await callRpc('kutubxona_waitlist_join', { p_secret: getReaderSecret(), p_book_id: b.getAttribute('data-book-id') });
+          if (!r.ok) {
+            showToast(String(r.error).includes('too many') ? "Ko'pi bilan 10 ta kitobga navbatda turish mumkin." : String(r.error).includes('blacklisted') ? "⛔ Qora ro'yxatdasiz." : "Navbatga yozilmadi. Qayta urinib ko'ring.", 'error');
+            return;
+          }
+          await refreshReaderCabinet();
+          saveState();
+          renderAll();
+          showToast(`🔔 Navbatga yozildingiz (${r.data.position}-o'rin). Kitob qaytishi bilan xabar beramiz.`, 'success');
+
+        } else if (action === 'waitlist-leave') {
+          const r = await callRpc('kutubxona_waitlist_leave', { p_secret: getReaderSecret(), p_book_id: b.getAttribute('data-book-id') });
+          if (!r.ok) { showToast("Xatolik. Qayta urinib ko'ring.", 'error'); return; }
+          await refreshReaderCabinet();
+          saveState();
+          renderAll();
+          showToast('Navbatdan chiqdingiz.', 'info');
+
+        } else if (action === 'renew-request') {
+          const loanId = b.getAttribute('data-loan-id');
+          const loan = (state.loans || []).find(l => l.id === loanId);
+          if (!loan) return;
+          const book = getBookById(loan.bookId);
+          showInfoDialog('⏳ Muddatni uzaytirish', `
+            <p>«${escapeHtml(book.title)}» — hozirgi muddat: <b>${formatDateUz(loan.dueDate)}</b></p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-renew-days="7" class="px-3 py-3 rounded-xl text-sm font-bold bg-slate-100 hover:bg-slate-200">+7 kun<br><span class="text-xs font-medium">${formatDateUz(addDaysStr(loan.dueDate, 7))}</span></button>
+              <button type="button" data-renew-days="14" class="px-3 py-3 rounded-xl text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270]">+14 kun<br><span class="text-xs font-medium">${formatDateUz(addDaysStr(loan.dueDate, 14))}</span></button>
+            </div>
+            <p class="text-xs text-slate-500">So'rov kutubxonachiga yuboriladi. Tasdiqlansa, Telegram orqali xabar olasiz.</p>`);
+          document.querySelectorAll('[data-renew-days]').forEach(x => x.addEventListener('click', async () => {
+            const r = await callRpc('kutubxona_request_renewal', { p_secret: getReaderSecret(), p_loan_id: loanId, p_days: Number(x.getAttribute('data-renew-days')) });
+            const dlg = document.getElementById('avtoyulInfoDialog');
+            if (dlg) dlg.remove();
+            if (!r.ok) {
+              const e = String(r.error);
+              showToast(e.includes('overdue') ? "Muddati o'tgan kitobni uzaytirib bo'lmaydi." : e.includes('limit') ? "Uzaytirish limiti tugagan." : e.includes('already') ? "So'rov allaqachon yuborilgan." : "So'rov yuborilmadi. Qayta urinib ko'ring.", 'error');
+              return;
+            }
+            await refreshReaderCabinet();
+            saveState();
+            renderAll();
+            showToast("⏳ Uzaytirish so'rovi kutubxonachiga yuborildi.", 'success');
+          }));
+
+        } else if (action === 'renew-approve' || action === 'renew-reject') {
+          if (!isStaffRole()) return;
+          const ren = (state.renewals || []).find(r => r.id === b.getAttribute('data-ren-id'));
+          if (!ren) return;
+          b.disabled = true;
+          if (action === 'renew-approve') {
+            const loan = (state.loans || []).find(l => l.id === ren.loanId);
+            if (!loan || loan.status !== 'active') { showToast('Bu kitob allaqachon qaytarilgan.', 'warning'); return; }
+            const newDue = addDaysStr(loan.dueDate, Number(ren.days) || 7);
+            loan.dueDate = newDue;
+            loan.renewCount = (Number(loan.renewCount) || 0) + 1;
+            saveState();
+            const okMain = await pushCloudState();
+            if (!okMain) { showToast("⚠️ Bulutga yozilmadi. Qayta urinib ko'ring.", 'error'); return; }
+            ren.status = 'approved';
+            ren.newDue = newDue;
+            ren.decidedAt = getOffsetDateStr(0);
+            await pushAtomicRow(ren.id, ren);
+            showToast(`✅ Muddat ${formatDateUz(newDue)} gacha uzaytirildi.`, 'success');
+          } else {
+            ren.status = 'rejected';
+            ren.decidedAt = getOffsetDateStr(0);
+            const ok = await pushAtomicRow(ren.id, ren);
+            showToast(ok ? "So'rov rad etildi." : "⚠️ Bulutga yozilmadi.", ok ? 'info' : 'error');
+          }
+          saveState();
+          renderAll();
+
+        } else if (action === 'review-del-staff') {
+          if (!isStaffRole()) return;
+          const id = b.getAttribute('data-rev-id');
+          if (!confirm("Bu izoh o'chirilsinmi?")) return;
+          const ok = await deleteAtomicRow(id);
+          if (ok) {
+            const rv = (state.reviews || []).find(r => r.id === id);
+            state.reviews = (state.reviews || []).filter(r => r.id !== id);
+            saveState();
+            renderAll();
+            showToast("Izoh o'chirildi.", 'info');
+            if (rv) openReviewsDialog(rv.bookId);
+          } else showToast("O'chirilmadi.", 'error');
+
+        } else if (action === 'review-del-own') {
+          const bookId = b.getAttribute('data-book-id');
+          if (!confirm("Izohingiz o'chirilsinmi?")) return;
+          const r = await callRpc('kutubxona_review_delete', { p_secret: getReaderSecret(), p_book_id: bookId });
+          if (!r.ok) { showToast("O'chirilmadi.", 'error'); return; }
+          state.reviews = (state.reviews || []).filter(x => !(x.bookId === bookId && x.readerId === state.currentReaderId));
+          saveState();
+          renderAll();
+          openReviewsDialog(bookId);
+        }
       });
 
       let currentReaderBookId = null;
@@ -5827,7 +6166,10 @@ function renderMyCabinet() {
         // My Reservations List
         if (myResGrid) {
           const myRes = (state.reservations || []).filter(r => r.readerId === currentReader.id);
-          if (myRes.length === 0) {
+          const waitHtml = myWaitlistHtml();
+          if (myRes.length === 0 && waitHtml) {
+            myResGrid.innerHTML = waitHtml;
+          } else if (myRes.length === 0) {
             myResGrid.innerHTML = `<div class="col-span-full p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">Hozircha olib ketishga band qilingan kitoblaringiz yo'q.</div>`;
           } else {
             myResGrid.innerHTML = myRes.map(res => {
@@ -5845,7 +6187,7 @@ function renderMyCabinet() {
                   <div class="text-[11px] text-slate-500">📍 ${escapeHtml(formatBookLocation(b))}</div>
                 </div>
               `;
-            }).join('');
+            }).join('') + waitHtml;
           }
         }
 
@@ -5886,6 +6228,7 @@ function renderMyCabinet() {
                   <p class="text-xs text-slate-600 pt-1">
                     Olingan: <strong>${formatDateUz(loan.issueDate)}</strong> &rarr; Topshirish: <strong class="text-indigo-700">${formatDateUz(loan.dueDate)}</strong>
                   </p>
+                  <div class="pt-1">${renewalPartHtml(loan)}</div>
                 </div>
                 <div class="flex items-center gap-2 pt-2 border-t border-slate-200">
                   <button type="button" data-action="read-ebook" data-book-id="${escapeHtml(book.id)}" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00668c] text-white hover:bg-[#005270] transition">
@@ -5915,6 +6258,9 @@ function renderMyCabinet() {
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                     Qaytarilgan: ${formatDateUz(loan.returnDate)}
                   </span>
+                  <button type="button" data-action="book-reviews" data-book-id="${escapeHtml(book.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">
+                    ⭐ Baho
+                  </button>
                   <button type="button" data-action="read-ebook" data-book-id="${escapeHtml(book.id)}" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">
                     Qayta o'qish
                   </button>
@@ -6180,6 +6526,7 @@ function renderAll() {
         renderPendingRegistrations();
         renderRoles();
         renderMyCabinet();
+        renderRenewalRequests();
         if (state.currentLang && state.currentLang !== 'uz') {
           translateDomTree(state.currentLang);
         }
