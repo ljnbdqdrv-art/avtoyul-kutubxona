@@ -193,6 +193,9 @@
             <!-- When in Admin Mode: Show Admin Badge + Change Login/Password + Logout button -->
             <div id="adminActiveBadge" class="hidden items-center gap-2 bg-emerald-500/20 border border-emerald-400/40 rounded-lg px-2.5 py-1 text-xs">
               <span class="font-extrabold text-emerald-300 flex items-center gap-1">🛡️ Admin (<span id="headerAdminUsername">admin</span>)</span>
+              <button type="button" id="btnStaffScanner" title="QR skaner: kitob berish va qaytarib olish" class="hidden inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-200 hover:text-white px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 transition">
+                📷 Skaner
+              </button>
               <button type="button" id="btnStaffTelegram" title="Kunlik hisobot va yangi arizalar haqida Telegram xabarlari" class="hidden inline-flex items-center gap-1 text-[11px] font-semibold text-sky-200 hover:text-white px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 transition">
                 📲 Telegram
               </button>
@@ -441,6 +444,9 @@
           </button>
           <button type="button" id="btnSwitchReaderAccount" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/15 text-white hover:bg-white/25 border border-white/20 transition">
             🔄 Kirish / Almashtirish
+          </button>
+          <button type="button" id="btnReaderMyCard" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-900 hover:bg-cyan-50 transition shadow-sm">
+            🪪 Guvohnomam (QR)
           </button>
           <button type="button" id="btnReaderTelegram" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition shadow-sm">
             📲 Telegram'ni ulash
@@ -4236,6 +4242,9 @@ function getBookActiveLoanCount(bookId) {
                   <button type="button" data-action="edit-book" data-book-id="${escapeHtml(book.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
                     Tahrirlash
                   </button>
+                  <button type="button" data-action="book-qr" data-book-id="${escapeHtml(book.id)}" title="QR yorliq" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
+                    🔳 QR
+                  </button>
                   <button type="button" data-action="delete-book" data-book-id="${escapeHtml(book.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition">
                     O'chirish
                   </button>
@@ -4346,6 +4355,7 @@ function renderReaders() {
               </td>
               <td class="py-3.5 px-4 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5">
+                  <button type="button" data-action="reader-qr" data-reader-id="${escapeHtml(reader.id)}" title="Guvohnoma (QR)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">🔳</button>
                   <button type="button" data-action="gen-reader-code" data-reader-id="${escapeHtml(reader.id)}" title="Kitobxonga shaxsiy kabinetga kirish kodini berish" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${reader.secretHash ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-800 border border-amber-200'} hover:bg-slate-200 transition">🔑 Kod</button>
                   ${isBl
                     ? `<button type="button" data-action="unblacklist-reader" data-reader-id="${escapeHtml(reader.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">✅ Chiqarish</button>`
@@ -4542,6 +4552,367 @@ function renderReaders() {
           showToast(`✅ ${done} ta PDF bulutga ko'chirildi — endi hamma qurilmada ochiladi.`, 'success');
         }
       }
+
+      // ================= QR-KOD: YORLIQLAR, GUVOHNOMALAR VA SKANER =================
+      // Kod formati: AYK:B:<kitob id>  (kitob)   |   AYK:R:<kitobxon id>  (kitobxon guvohnomasi)
+      // Skaner qo'lda kiritilgan kitob kodi (AY-101) va guvohnoma raqamini (K-007) ham tushunadi,
+      // shuning uchun USB shtrix-kod skaneri ham ishlaydi.
+      const QR_GEN_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+      const QR_SCAN_URL = 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+      const scriptPromises = {};
+
+      function loadScriptOnce(url) {
+        if (!scriptPromises[url]) {
+          scriptPromises[url] = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = url;
+            s.async = true;
+            s.onload = () => resolve(true);
+            s.onerror = () => { delete scriptPromises[url]; reject(new Error('load ' + url)); };
+            document.head.appendChild(s);
+          });
+        }
+        return scriptPromises[url];
+      }
+
+      async function ensureQrGenerator() {
+        if (typeof window.qrcode === 'function') return true;
+        try { await loadScriptOnce(QR_GEN_URL); } catch (e) { return false; }
+        return typeof window.qrcode === 'function';
+      }
+
+      function qrSvg(text, cellSize) {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(String(text));
+        qr.make();
+        return qr.createSvgTag({ cellSize: cellSize || 4, margin: (cellSize || 4) * 3, scalable: true });
+      }
+
+      function bookQrText(book) { return 'AYK:B:' + book.id; }
+      function readerQrText(reader) { return 'AYK:R:' + reader.id; }
+
+      function canUseScanner() {
+        return isStaffRole() && (state.currentUserRole === 'admin' || hasPermission('circulation'));
+      }
+
+      // ---------- Chop etish ----------
+      const PRINT_STYLES = `
+        *{box-sizing:border-box} body{font-family:Inter,Arial,sans-serif;margin:8mm;color:#0f172a}
+        .bar{display:flex;gap:8px;align-items:center;margin-bottom:6mm}
+        .bar button{padding:8px 14px;border:0;border-radius:8px;background:#00668c;color:#fff;font-weight:700;cursor:pointer}
+        .grid{display:grid;gap:4mm}
+        .labels{grid-template-columns:repeat(3,1fr)}
+        .cards{grid-template-columns:repeat(2,85mm)}
+        .label{border:1px dashed #94a3b8;border-radius:3mm;padding:3mm;display:flex;gap:3mm;align-items:center;break-inside:avoid;height:32mm}
+        .label svg{width:26mm;height:26mm;flex:none}
+        .label .t{font-size:9pt;font-weight:700;line-height:1.15;max-height:3.5em;overflow:hidden}
+        .label .c{font:700 11pt monospace;margin-bottom:1mm}
+        .label .l{font-size:7.5pt;color:#475569;margin-top:1mm}
+        .card{width:85mm;height:54mm;border:1px solid #0b253c;border-radius:4mm;overflow:hidden;break-inside:avoid;display:flex;flex-direction:column}
+        .card .h{background:#0b253c;color:#fff;padding:2.5mm 4mm;font-size:9pt;font-weight:800;letter-spacing:.2px}
+        .card .h small{display:block;font-weight:500;color:#a5f3fc;font-size:7pt}
+        .card .b{flex:1;display:flex;gap:3mm;padding:3mm 4mm;align-items:center}
+        .card svg{width:30mm;height:30mm;flex:none}
+        .card .n{font-size:10.5pt;font-weight:800;line-height:1.2}
+        .card .k{font:800 13pt monospace;color:#00668c;margin-top:1.5mm}
+        .card .g{font-size:7.5pt;color:#475569;margin-top:1mm;line-height:1.2}
+        @media print{.bar{display:none} body{margin:5mm}}
+      `;
+
+      function openPrintWindow() {
+        const w = window.open('', '_blank');
+        if (!w) {
+          showToast("Brauzer yangi oynani to'sib qo'ydi. Saytga qalqib chiquvchi oynalarga ruxsat bering.", 'warning');
+          return null;
+        }
+        w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tayyorlanmoqda...</title></head><body style="font-family:Arial;padding:20px">⏳ QR-kodlar tayyorlanmoqda...</body></html>');
+        return w;
+      }
+
+      function fillPrintWindow(w, title, inner, gridClass) {
+        w.document.open();
+        w.document.write(`<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${PRINT_STYLES}</style></head><body>
+          <div class="bar"><button onclick="window.print()">🖨️ Chop etish</button><span>${escapeHtml(title)}</span></div>
+          <div class="grid ${gridClass}">${inner}</div></body></html>`);
+        w.document.close();
+      }
+
+      function bookLabelHtml(book) {
+        return `<div class="label">${qrSvg(bookQrText(book), 4)}<div>
+          <div class="c">${escapeHtml(book.code || '')}</div>
+          <div class="t">${escapeHtml(book.title || '')}</div>
+          <div class="l">📍 ${escapeHtml(formatBookLocation(book))}</div></div></div>`;
+      }
+
+      function readerCardHtml(reader) {
+        return `<div class="card"><div class="h">AVTOYUL KUTUBXONA<small>Kitobxon guvohnomasi</small></div>
+          <div class="b">${qrSvg(readerQrText(reader), 4)}<div>
+            <div class="n">${escapeHtml(reader.name || '')}</div>
+            <div class="k">${escapeHtml(reader.cardNo || '')}</div>
+            <div class="g">${escapeHtml(reader.group || '')}</div></div></div></div>`;
+      }
+
+      async function printBookLabels(books, copiesEach) {
+        const w = openPrintWindow();
+        if (!w) return;
+        if (!(await ensureQrGenerator())) { w.close(); showToast("QR kutubxonasi yuklanmadi (internetni tekshiring).", 'error'); return; }
+        const items = [];
+        books.forEach(b => {
+          const n = copiesEach === 'all' ? Math.max(1, Number(b.totalCopies) || 1) : 1;
+          for (let i = 0; i < n; i++) items.push(bookLabelHtml(b));
+        });
+        fillPrintWindow(w, `Kitob yorliqlari (${items.length} ta)`, items.join(''), 'labels');
+      }
+
+      async function printReaderCards(readers) {
+        const w = openPrintWindow();
+        if (!w) return;
+        if (!(await ensureQrGenerator())) { w.close(); showToast("QR kutubxonasi yuklanmadi (internetni tekshiring).", 'error'); return; }
+        fillPrintWindow(w, `Kitobxon guvohnomalari (${readers.length} ta)`, readers.map(readerCardHtml).join(''), 'cards');
+      }
+
+      async function showBookQr(bookId) {
+        const book = (state.books || []).find(b => b.id === bookId);
+        if (!book) return;
+        if (!(await ensureQrGenerator())) { showToast("QR kutubxonasi yuklanmadi (internetni tekshiring).", 'error'); return; }
+        showInfoDialog(`🔳 ${book.code} — QR yorliq`, `
+          <div class="flex justify-center"><div style="width:200px;height:200px">${qrSvg(bookQrText(book), 6)}</div></div>
+          <div class="text-center font-bold">${escapeHtml(book.title)}</div>
+          <div class="text-center text-xs text-slate-500">📍 ${escapeHtml(formatBookLocation(book))} • Fond: ${Number(book.totalCopies) || 1} nusxa</div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button type="button" data-qr-print-book="one" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200">🖨️ 1 ta yorliq</button>
+            <button type="button" data-qr-print-book="all" class="px-3 py-2 rounded-lg text-xs font-bold bg-[#00668c] text-white hover:bg-[#005270]">🖨️ Har nusxaga (${Number(book.totalCopies) || 1} ta)</button>
+          </div>`);
+        document.querySelectorAll('[data-qr-print-book]').forEach(btn => btn.addEventListener('click', () => {
+          printBookLabels([book], btn.getAttribute('data-qr-print-book'));
+        }));
+      }
+
+      async function showReaderQr(readerId, isOwnCard) {
+        const reader = (state.readers || []).find(r => r.id === readerId);
+        if (!reader) return;
+        if (!(await ensureQrGenerator())) { showToast("QR kutubxonasi yuklanmadi (internetni tekshiring).", 'error'); return; }
+        showInfoDialog(isOwnCard ? '🪪 Mening guvohnomam' : `🪪 ${reader.cardNo} — guvohnoma`, `
+          <div class="rounded-2xl overflow-hidden border border-slate-300">
+            <div class="bg-[#0b253c] text-white px-4 py-2 text-xs font-black tracking-wide">AVTOYUL KUTUBXONA <span class="font-medium text-cyan-200">• Kitobxon guvohnomasi</span></div>
+            <div class="flex items-center gap-4 p-4">
+              <div style="width:150px;height:150px" class="shrink-0">${qrSvg(readerQrText(reader), 5)}</div>
+              <div>
+                <div class="font-black text-slate-900">${escapeHtml(reader.name)}</div>
+                <div class="font-mono font-black text-lg text-[#00668c]">${escapeHtml(reader.cardNo)}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(reader.group || '')}</div>
+              </div>
+            </div>
+          </div>
+          ${isOwnCard
+            ? '<p class="text-xs text-slate-500">Kitob olayotganda shu QR-kodni kutubxonachiga ko\'rsating — u telefoni bilan skanerlaydi.</p>'
+            : '<button type="button" data-qr-print-reader class="w-full px-3 py-2 rounded-lg text-xs font-bold bg-[#00668c] text-white hover:bg-[#005270]">🖨️ Guvohnomani chop etish</button>'}`);
+        const pb = document.querySelector('[data-qr-print-reader]');
+        if (pb) pb.addEventListener('click', () => printReaderCards([reader]));
+      }
+
+      // ---------- Skaner ----------
+      let qrScanner = null;
+      let scanSession = { mode: 'issue', bookId: null, readerId: null, lastText: '', lastAt: 0 };
+
+      function parseScanCode(text) {
+        const t = String(text || '').trim();
+        if (!t) return null;
+        const m = /^AYK:(B|R):(.+)$/i.exec(t);
+        if (m) {
+          const type = m[1].toUpperCase();
+          const id = m[2].trim();
+          if (type === 'B' && (state.books || []).some(b => b.id === id)) return { type: 'B', id };
+          if (type === 'R' && (state.readers || []).some(r => r.id === id)) return { type: 'R', id };
+          return { type, id, missing: true };
+        }
+        const norm = t.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const book = (state.books || []).find(b => String(b.code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === norm);
+        if (book) return { type: 'B', id: book.id };
+        const reader = (state.readers || []).find(r => String(r.cardNo || '').toLowerCase().replace(/[^a-z0-9]/g, '') === norm);
+        if (reader) return { type: 'R', id: reader.id };
+        return null;
+      }
+
+      function renderScanStatus() {
+        const box = document.getElementById('qrScanStatus');
+        if (!box) return;
+        const book = scanSession.bookId ? getBookById(scanSession.bookId) : null;
+        const reader = scanSession.readerId ? getReaderById(scanSession.readerId) : null;
+        document.querySelectorAll('[data-scan-mode]').forEach(b => {
+          const on = b.getAttribute('data-scan-mode') === scanSession.mode;
+          b.className = 'flex-1 px-3 py-2 rounded-lg text-xs font-bold transition ' + (on ? 'bg-[#00668c] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+        });
+        if (scanSession.mode === 'issue') {
+          box.innerHTML = `
+            <div class="p-2 rounded-lg border ${book ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-slate-50'}">📖 <b>Kitob:</b> ${book ? escapeHtml(book.code + ' — ' + book.title) + ` <span class="text-xs text-slate-500">(javonda ${getBookAvailableCopies(book)} ta)</span>` : '<span class="text-slate-400">skanerlang</span>'}</div>
+            <div class="p-2 rounded-lg border ${reader ? (reader.isBlacklisted ? 'border-rose-300 bg-rose-50' : 'border-emerald-300 bg-emerald-50') : 'border-slate-200 bg-slate-50'}">👤 <b>Kitobxon:</b> ${reader ? escapeHtml(reader.name + ' (' + reader.cardNo + ')') + (reader.isBlacklisted ? ' <b class="text-rose-700">⛔ Qora ro\'yxatda</b>' : '') : '<span class="text-slate-400">guvohnomasini skanerlang</span>'}</div>`;
+        } else {
+          box.innerHTML = `<div class="p-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-600">Qaytarilayotgan kitobni (yoki kitobxon guvohnomasini) skanerlang.</div>`;
+        }
+      }
+
+      function showLoanChoices(loans, title) {
+        const box = document.getElementById('qrScanStatus');
+        if (!box) return;
+        box.innerHTML = `<div class="text-xs font-bold text-slate-700">${escapeHtml(title)}</div>` + loans.map(l => {
+          const b = getBookById(l.bookId), r = getReaderById(l.readerId);
+          return `<button type="button" data-scan-return="${escapeHtml(l.id)}" class="w-full text-left p-2 rounded-lg border border-slate-200 hover:border-[#00668c] hover:bg-cyan-50">
+            <div class="font-bold text-sm">${escapeHtml(b.title)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(r.name)} (${escapeHtml(r.cardNo)}) • muddat: ${formatDateUz(l.dueDate)}${isLoanOverdue(l) ? ' • <b class="text-rose-600">kechikkan</b>' : ''}</div></button>`;
+        }).join('');
+        box.querySelectorAll('[data-scan-return]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-scan-return');
+          closeScanner();
+          openReturnModal(id);
+        }));
+      }
+
+      function handleScanText(text, fromCamera) {
+        const now = Date.now();
+        if (fromCamera && text === scanSession.lastText && now - scanSession.lastAt < 2500) return;
+        scanSession.lastText = text;
+        scanSession.lastAt = now;
+        const res = parseScanCode(text);
+        if (!res) { showToast(`Kod tanilmadi: ${String(text).slice(0, 40)}`, 'warning'); return; }
+        if (res.missing) { showToast(res.type === 'B' ? "Bu kitob bazada topilmadi." : "Bu kitobxon bazada topilmadi.", 'error'); return; }
+        try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+
+        if (scanSession.mode === 'return') {
+          const active = (state.loans || []).filter(l => l.status === 'active' && (res.type === 'B' ? l.bookId === res.id : l.readerId === res.id));
+          if (active.length === 0) {
+            showToast(res.type === 'B' ? "Bu kitob hozir hech kimda emas." : "Bu kitobxonda qaytarilmagan kitob yo'q.", 'info');
+            return;
+          }
+          if (active.length === 1) {
+            closeScanner();
+            openReturnModal(active[0].id);
+            return;
+          }
+          showLoanChoices(active, res.type === 'B' ? 'Bu kitob bir nechta kitobxonda — qaysi biri qaytaryapti?' : 'Qaysi kitob qaytarilyapti?');
+          return;
+        }
+
+        if (res.type === 'B') {
+          const book = getBookById(res.id);
+          if (getBookAvailableCopies(book) <= 0) showToast(`"${book.title}" — javonda bo'sh nusxa qolmagan!`, 'warning');
+          scanSession.bookId = res.id;
+        } else {
+          const reader = getReaderById(res.id);
+          if (reader.isBlacklisted) showToast(`⛔ ${reader.name} Qora ro'yxatda!`, 'error');
+          scanSession.readerId = res.id;
+        }
+        renderScanStatus();
+        if (scanSession.bookId && scanSession.readerId) {
+          const bId = scanSession.bookId, rId = scanSession.readerId;
+          setTimeout(() => {
+            closeScanner();
+            openIssueModal(bId, rId);
+          }, 600);
+        }
+      }
+
+      async function startCamera() {
+        const camBox = document.getElementById('qrScanCamera');
+        const camMsg = document.getElementById('qrScanCameraMsg');
+        if (!camBox) return;
+        try {
+          await loadScriptOnce(QR_SCAN_URL);
+          const Lib = window.__Html5QrcodeLibrary__ || window;
+          const Html5QrcodeCls = Lib.Html5Qrcode || window.Html5Qrcode;
+          if (!Html5QrcodeCls) throw new Error('lib');
+          qrScanner = new Html5QrcodeCls('qrScanCamera', { verbose: false });
+          await qrScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decoded) => handleScanText(decoded, true), () => {});
+          if (camMsg) camMsg.classList.add('hidden');
+        } catch (e) {
+          qrScanner = null;
+          if (camMsg) {
+            camMsg.classList.remove('hidden');
+            camMsg.textContent = "📷 Kamera ochilmadi (ruxsat berilmagan yoki kamera yo'q). Kodni pastdagi maydonga yozing yoki USB skaner bilan o'qing.";
+          }
+        }
+      }
+
+      async function closeScanner() {
+        const wrap = document.getElementById('qrScannerDialog');
+        if (qrScanner) {
+          const s = qrScanner;
+          qrScanner = null;
+          try { await s.stop(); } catch (e) {}
+          try { s.clear(); } catch (e) {}
+        }
+        if (wrap) wrap.remove();
+      }
+
+      function openScanner(mode) {
+        if (!canUseScanner()) { showToast("Skaner faqat kutubxona xodimi uchun.", 'warning'); return; }
+        closeScanner();
+        scanSession = { mode: mode || 'issue', bookId: null, readerId: null, lastText: '', lastAt: 0 };
+        const wrap = document.createElement('div');
+        wrap.id = 'qrScannerDialog';
+        wrap.className = 'fixed inset-0 z-[60] bg-slate-900/70 flex items-center justify-center p-3';
+        wrap.innerHTML = `
+          <div class="bg-white text-slate-900 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden max-h-[95vh] overflow-y-auto">
+            <div class="px-4 py-3 bg-[#0b253c] text-white flex items-center justify-between">
+              <div class="font-bold text-sm">📷 QR skaner</div>
+              <button type="button" data-scan-close class="text-slate-300 hover:text-white text-lg leading-none">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+              <div class="flex gap-2">
+                <button type="button" data-scan-mode="issue">📤 Kitob berish</button>
+                <button type="button" data-scan-mode="return">📥 Qaytarib olish</button>
+              </div>
+              <div id="qrScanCamera" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[220px]"></div>
+              <p id="qrScanCameraMsg" class="text-xs text-slate-500">📷 Kamera ishga tushirilmoqda...</p>
+              <form id="qrScanManualForm" class="flex gap-2">
+                <input id="qrScanManualInput" type="text" autocomplete="off" placeholder="Yoki kodni yozing: AY-101 / K-007" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm" />
+                <button type="submit" class="px-3 py-2 rounded-lg text-xs font-bold bg-[#00668c] text-white">OK</button>
+              </form>
+              <div id="qrScanStatus" class="space-y-2 text-sm"></div>
+              <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+                <button type="button" data-scan-print="books" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200">🖨️ Barcha kitob yorliqlari</button>
+                <button type="button" data-scan-print="readers" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200">🖨️ Barcha guvohnomalar</button>
+              </div>
+            </div>
+          </div>`;
+        document.body.appendChild(wrap);
+        wrap.addEventListener('click', (ev) => {
+          if (ev.target === wrap || ev.target.closest('[data-scan-close]')) { closeScanner(); return; }
+          const modeBtn = ev.target.closest('[data-scan-mode]');
+          if (modeBtn) {
+            scanSession.mode = modeBtn.getAttribute('data-scan-mode');
+            scanSession.bookId = null;
+            scanSession.readerId = null;
+            renderScanStatus();
+            return;
+          }
+          const printBtn = ev.target.closest('[data-scan-print]');
+          if (printBtn) {
+            if (printBtn.getAttribute('data-scan-print') === 'books') printBookLabels(state.books || [], 'all');
+            else printReaderCards((state.readers || []).filter(r => !r.isBlacklisted));
+          }
+        });
+        document.getElementById('qrScanManualForm').addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const inp = document.getElementById('qrScanManualInput');
+          const v = inp.value;
+          inp.value = '';
+          if (v.trim()) handleScanText(v, false);
+        });
+        renderScanStatus();
+        startCamera();
+        setTimeout(() => { const i = document.getElementById('qrScanManualInput'); if (i && !qrScanner) i.focus(); }, 300);
+      }
+
+      document.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-action="book-qr"],[data-action="reader-qr"],#btnStaffScanner,#btnReaderMyCard');
+        if (!b) return;
+        if (b.id === 'btnStaffScanner') { openScanner('issue'); return; }
+        if (b.id === 'btnReaderMyCard') { if (state.currentReaderId) showReaderQr(state.currentReaderId, true); return; }
+        if (b.getAttribute('data-action') === 'book-qr') showBookQr(b.getAttribute('data-book-id'));
+        else showReaderQr(b.getAttribute('data-reader-id'), false);
+      });
 
       let currentReaderBookId = null;
       let currentReaderFontSize = 16;
@@ -5143,6 +5514,8 @@ function renderReaders() {
           }
           const staffTgBtn = document.getElementById('btnStaffTelegram');
           if (staffTgBtn) staffTgBtn.classList.remove('hidden');
+          const staffScanBtn = document.getElementById('btnStaffScanner');
+          if (staffScanBtn) staffScanBtn.classList.toggle('hidden', !(isAdmin || hasPermission('circulation')));
 
           // Control quick action buttons by permissions
           const btnAddBook = document.getElementById('btnQuickAddBook');
@@ -5176,6 +5549,8 @@ function renderReaders() {
         } else {
           const staffTgBtnHide = document.getElementById('btnStaffTelegram');
           if (staffTgBtnHide) staffTgBtnHide.classList.add('hidden');
+          const staffScanHide = document.getElementById('btnStaffScanner');
+          if (staffScanHide) staffScanHide.classList.add('hidden');
           if (loginBtn) loginBtn.classList.remove('hidden');
           if (logoutBadge) {
             logoutBadge.classList.add('hidden');
@@ -5378,6 +5753,8 @@ function renderMyCabinet() {
         let currentReader = state.currentReaderId ? readers.find(r => r.id === state.currentReaderId) : null;
         const readerTgBtn = document.getElementById('btnReaderTelegram');
         if (readerTgBtn) readerTgBtn.classList.toggle('hidden', !currentReader);
+        const readerCardBtn = document.getElementById('btnReaderMyCard');
+        if (readerCardBtn) readerCardBtn.classList.toggle('hidden', !currentReader);
         const readerOutBtn = document.getElementById('btnReaderLogout');
         if (readerOutBtn) readerOutBtn.classList.toggle('hidden', !(currentReader || state.myApplication));
 
