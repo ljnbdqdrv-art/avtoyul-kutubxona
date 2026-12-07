@@ -302,6 +302,13 @@
           <span class="tracking-wide">"Yillar va yo'llar"</span>
           <span id="navBadgeJournal" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-900/80 text-cyan-300 font-bold border border-cyan-400/30">4 son/yil</span>
         </button>
+        <button type="button" data-tab="links" class="nav-tab-btn flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition">
+          <svg class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          <span class="tracking-wide">Foydali havolalar</span>
+          <span id="navBadgeLinks" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-900/80 text-cyan-300 font-bold border border-cyan-400/30">4 ta</span>
+        </button>
         
         <button type="button" data-tab="readers" class="nav-tab-btn admin-only admin-only hidden flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition">
           <svg class="w-4 h-4 text-cyan-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -347,6 +354,9 @@
             </button>
             <button type="button" data-goto-tab="journal" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 border border-white/20 transition">
               📰 "Yillar va yo'llar" jurnali
+            </button>
+            <button type="button" data-goto-tab="links" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 border border-white/20 transition">
+              🌐 Foydali havolalar
             </button>
             <button type="button" data-goto-tab="mycabinet" class="reader-only px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-400 text-slate-950 hover:bg-emerald-300 transition">
               👤 Mening kabinetim
@@ -442,6 +452,15 @@
           <p class="text-[10px] text-slate-500 mt-1 leading-tight">
             🔒 Shaxsiy ma'lumotlar himoyalangan — faqat o'z guvohnoma raqamingiz bo'yicha ma'lumotlarni ko'rishingiz mumkin.
           </p>
+        </div>
+      </div>
+
+      <!-- Pending Registration Banner for Reader -->
+      <div id="myCabinetPendingRegAlert" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 text-amber-950 shadow-sm flex items-start gap-3">
+        <span class="text-2xl shrink-0">⏳</span>
+        <div class="space-y-1">
+          <h3 class="text-sm sm:text-base font-black text-amber-900" id="myCabinetPendingTitle">Ro'yxatdan o'tish arizangiz tasdiqlanishini kutmoqda</h3>
+          <p class="text-xs sm:text-sm text-amber-800" id="myCabinetPendingDesc">Admin yoki Kutubxonachi tasdiqlashi bilan sizning ism-familiyangiz yozilgan shaxsiy kabinetingiz avtomatik ochiladi va kitoblarga buyurtma bera olasiz.</p>
         </div>
       </div>
 
@@ -1037,6 +1056,27 @@
 <!-- ================= TAB 6: DIGITAL LIBRARY (ELEKTRON PDF VA AUDIO KITOBLAR) ================= -->
     
 
+
+    <!-- ================= TAB: FOYDALI HAVOLALAR (PLATFORMALAR) ================= -->
+    <section id="tab-links" class="tab-panel hidden space-y-5 animate-fade-in">
+      <div class="bg-gradient-to-r from-[#0b253c] to-[#00668c] rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-400/20 text-cyan-200 border border-cyan-400/30 mb-2">
+            🌐 Sohaviy raqamli ekotizim
+          </div>
+          <h2 class="text-xl sm:text-2xl font-black tracking-tight">Foydali havolalar va Platformalar</h2>
+          <p class="text-xs sm:text-sm text-cyan-100/90 mt-1">Yo'l xo'jaligi sohasidagi rasmiy axborot, normativ, ilmiy va laboratoriya platformalariga tezkor o'tish</p>
+        </div>
+        <button type="button" id="btnOpenAddLinkModal" class="admin-only hidden inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-cyan-400 text-slate-950 hover:bg-cyan-300 transition shadow-md shrink-0">
+          + Yangi havola qo'shish
+        </button>
+      </div>
+
+      <div id="usefulLinksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
   </main>
 
     <!-- ================= MODAL 9: KUTUBXONACHI (ADMIN) TIZIMIGA KIRISH ================= -->
@@ -1301,7 +1341,7 @@
           </div>
         </div>
         <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
-          ⏳ Ariza yuborilgandan so'ng <strong>Admin yoki Kutubxonachi</strong> tasdiqlaydi, shundan keyin hisobingiz faollashadi.
+          ⏳ Ariza yuborilgandan so'ng <strong>Admin yoki Kutubxonachi</strong> tasdiqlaydi — tasdiqlanishi bilan sizning ism-familiyangiz yozilgan shaxsiy kabinetingiz avtomatik ochiladi.
         </div>
 
         <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
@@ -1309,7 +1349,7 @@
             Bekor qilish
           </button>
           <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
-            📩 Ariza yuborish (Tasdiqlashga)
+            ✅ Ro'yxatdan o'tish va Kirish
           </button>
         </div>
       </form>
@@ -1434,6 +1474,53 @@
           </button>
           <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270] shadow-sm transition">
             💾 Rolni saqlash
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL 15: FOYDALI HAVOLA QO'SHISH / TAHRIRLASH ================= -->
+  <div id="modalLinkForm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in text-slate-900">
+      <div class="px-5 py-4 bg-[#00668c] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-cyan-400 text-slate-950 font-black flex items-center justify-center text-sm">🌐</span>
+          <h3 id="modalLinkFormTitle" class="text-base font-bold">Yangi platforma havolasi</h3>
+        </div>
+        <button type="button" data-close-modal="modalLinkForm" class="text-cyan-100 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="formUsefulLink" class="p-5 space-y-4">
+        <input type="hidden" id="linkFormId" value="" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Platforma nomi *</label>
+          <input id="linkTitleInput" type="text" required placeholder="Masalan: AvtoyulResurs.uz" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Havola manzili (URL) *</label>
+          <input id="linkUrlInput" type="url" required placeholder="https://..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Yo'nalish / Kategoriya</label>
+          <input id="linkCategoryInput" type="text" placeholder="Masalan: Normativ / Ilmiy / AI Laboratoriya" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Qisqacha tavsif *</label>
+          <textarea id="linkDescInput" rows="2" required placeholder="Platforma haqida qisqacha ma'lumot..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" data-close-modal="modalLinkForm" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
+            Bekor qilish
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270] shadow-sm transition">
+            💾 Saqlash
           </button>
         </div>
       </form>
@@ -2112,6 +2199,36 @@ function diffDaysFromToday(dueDateStr) {
           reservationFilter: 'all',
           readerFilter: 'all',
           reservations: [],
+          usefulLinks: [
+            {
+              id: 'lnk_resurs',
+              title: 'AvtoyulResurs.uz',
+              url: 'https://al1on91.github.io/yolresurs/#home',
+              category: 'Resurs platformasi',
+              desc: "Avtomobil yo'llari sohasi resurslari, materiallar va axborot portali."
+            },
+            {
+              id: 'lnk_norma',
+              title: 'AvtoyulNorma.uz',
+              url: 'https://avtoyulnorma.uz',
+              category: 'Normativ hujjatlar',
+              desc: "Yo'l xo'jaligi sohasidagi standartlar, ShNQ, QMQ va me'yoriy hujjatlar bazasi."
+            },
+            {
+              id: 'lnk_ilm',
+              title: 'AvtoyulIlm.uz',
+              url: 'https://avtoyulilm.uz',
+              category: 'Ilmiy platforma',
+              desc: "Ilmiy-tadqiqot ishlari, maqolalar, dissertatsiyalar va ilmiy nashrlar portali."
+            },
+            {
+              id: 'lnk_ailab',
+              title: 'AI Laboratoriya (AYITI LIMS)',
+              url: 'https://avtoyulresurs.uz',
+              category: 'AI Laboratoriya',
+              desc: "Avtomobil yo'llari ilmiy-tadqiqot instituti sinov laboratoriyasi va sun'iy intellekt platformasi."
+            }
+          ],
           overdueFilter: 'all_alerts',
           digitalFilter: 'all',
           journalYearFilter: 'all',
@@ -2580,6 +2697,19 @@ function loadState() {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.books) && Array.isArray(parsed.loans) && Array.isArray(parsed.readers)) {
               state = Object.assign(buildInitialState(), parsed);
+              const pendingPhone = localStorage.getItem('avtoyul_pending_phone');
+              if (pendingPhone) {
+                const approvedReader = state.readers.find(r => normalizePhone(r.phone).endsWith(pendingPhone.slice(-9)));
+                if (approvedReader) {
+                  state.currentReaderId = approvedReader.id;
+                  localStorage.setItem('avtoyul_saved_reader_id', approvedReader.id);
+                  localStorage.removeItem('avtoyul_pending_phone');
+                }
+              }
+              const savedReaderId = localStorage.getItem('avtoyul_saved_reader_id');
+              if (savedReaderId && state.readers.some(r => r.id === savedReaderId)) {
+                state.currentReaderId = savedReaderId;
+              }
               if (Array.isArray(state.roles)) {
                 const libRole = state.roles.find(r => r.id === 'role_librarian');
                 if (libRole && Array.isArray(libRole.permissions)) {
@@ -2596,6 +2726,9 @@ function loadState() {
 
       function saveState() {
         try {
+          if (state && state.currentReaderId) {
+            localStorage.setItem('avtoyul_saved_reader_id', state.currentReaderId);
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           // Ignore storage errors in sandboxed context
@@ -3147,7 +3280,8 @@ function getBookActiveLoanCount(bookId) {
         const catFilter = document.getElementById('bookCategoryFilter').value || 'all';
         const availFilter = document.getElementById('bookAvailabilityFilter').value || 'all';
 
-        const isAdmin = state.currentUserRole === 'admin';
+        const canManageBooks = hasPermission('books_manage');
+        const isStaffOrAdmin = (state.currentUserRole === 'admin' || state.currentUserRole === 'staff');
         const filtered = state.books.filter(book => {
           if (catFilter !== 'all' && book.category !== catFilter) return false;
           const avail = getBookAvailableCopies(book);
@@ -3206,8 +3340,8 @@ function getBookActiveLoanCount(bookId) {
                   </button>
                 </div>
                 ${!isStaffOrAdmin ? `
-                <button type="button" data-action="reserve-book" data-book-id="${escapeHtml(book.id)}" ${!isAvail ? 'disabled' : ''} class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold ${isAvail ? 'bg-[#00668c] text-white hover:bg-[#005270] shadow-xs' : 'bg-slate-100 text-slate-400 cursor-not-allowed'} transition">
-                  ${isAvail ? '📦 Olib ketishga band qilish (Zakaz)' : 'Hozircha javonda bo‘sh nusxa yo‘q'}
+                <button type="button" data-action="reserve-book" data-book-id="${escapeHtml(book.id)}" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold ${isAvail ? 'bg-[#00668c] text-white hover:bg-[#005270] shadow-xs' : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100'} transition">
+                  ${isAvail ? '📦 Olib ketishga band qilish (Zakaz)' : '⚠️ Javonda tugagan (Band qilish)'}
                 </button>` : ''}
               </div>
 
@@ -3989,6 +4123,7 @@ function renderReaders() {
           if (btnAddBook) btnAddBook.classList.toggle('hidden', !hasPermission('books_manage'));
           if (btnCatAddBook) btnCatAddBook.classList.toggle('hidden', !hasPermission('books_manage'));
           if (btnAddJournal) btnAddJournal.classList.toggle('hidden', !hasPermission('journals_manage'));
+          const btnAddLink = document.getElementById('btnOpenAddLinkModal'); if (btnAddLink) btnAddLink.classList.toggle('hidden', !(hasPermission('books_manage') || hasPermission('journals_manage') || isAdmin));
           if (btnQuickIssue) btnQuickIssue.classList.toggle('hidden', !hasPermission('circulation'));
           if (btnQuickReader) btnQuickReader.classList.toggle('hidden', !hasPermission('readers'));
           if (btnExport) btnExport.classList.toggle('hidden', !hasPermission('dashboard'));
@@ -4132,7 +4267,12 @@ function renderReaders() {
         const book = getBookById(bookId);
         const avail = getBookAvailableCopies(book);
         if (avail <= 0) {
-          showToast("Hozircha bu kitobning bo'sh nusxasi javonda yo'q!", "warning");
+          showToast(`⚠️ Diqqat! "${book.title}" kitobi hozircha kutubxona javonida mavjud emas (barcha nusxalari qo'lda). Qaytarilganidan so'ng olib ketishingiz yoki elektron/audio shaklidan foydalanishingiz mumkin.`, "warning");
+          return;
+        }
+        const pendingPhone = localStorage.getItem('avtoyul_pending_phone');
+        if (pendingPhone && !(state.readers || []).some(r => normalizePhone(r.phone).endsWith(pendingPhone.slice(-9)))) {
+          showToast("⏳ Ro'yxatdan o'tish arizangiz hali Admin yoki Kutubxonachi tomonidan tasdiqlanmagan. Tasdiqlanganidan so'ng buyurtma bera olasiz!", "warning");
           return;
         }
         const readers = state.readers || [];
@@ -4208,6 +4348,36 @@ function renderMyCabinet() {
         if (sub) sub.textContent = `Guruh: ${currentReader.group} • Guvohnoma: ${currentReader.cardNo} • Tel: ${currentReader.phone}`;
         const cardBadge = document.getElementById('readerVerifiedCardNo');
         if (cardBadge) cardBadge.textContent = currentReader.cardNo;
+
+        // Check if pending registration was approved OR still pending
+        const pendingBanner = document.getElementById('myCabinetPendingRegAlert');
+        const pendingPhoneCheck = localStorage.getItem('avtoyul_pending_phone');
+        if (pendingPhoneCheck) {
+          const approvedMatch = readers.find(r => normalizePhone(r.phone).endsWith(pendingPhoneCheck.slice(-9)));
+          if (approvedMatch) {
+            state.currentReaderId = approvedMatch.id;
+            currentReader = approvedMatch;
+            try {
+              localStorage.setItem('avtoyul_saved_reader_id', approvedMatch.id);
+              localStorage.removeItem('avtoyul_pending_phone');
+            } catch (err) {}
+            saveState();
+            if (pendingBanner) pendingBanner.classList.add('hidden');
+          } else {
+            const pendApp = (state.pendingRegistrations || []).find(p => p.status === 'pending' && normalizePhone(p.phone).endsWith(pendingPhoneCheck.slice(-9)));
+            if (pendApp && pendingBanner) {
+              pendingBanner.classList.remove('hidden');
+              const pTitle = document.getElementById('myCabinetPendingTitle');
+              const pDesc = document.getElementById('myCabinetPendingDesc');
+              if (pTitle) pTitle.textContent = `${pendApp.name} — Arizangiz tasdiqlanishini kutmoqda`;
+              if (pDesc) pDesc.textContent = `Telefon: ${pendApp.phone} • ${pendApp.group}. Admin yoki Kutubxonachi tasdiqlashi bilan shaxsiy kabinetingiz avtomatik ochiladi.`;
+            } else if (pendingBanner) {
+              pendingBanner.classList.add('hidden');
+            }
+          }
+        } else if (pendingBanner) {
+          pendingBanner.classList.add('hidden');
+        }
 
         // Blacklist banner in My Cabinet
         const blBanner = document.getElementById('myCabinetBlacklistAlert');
@@ -4328,7 +4498,45 @@ function renderMyCabinet() {
         }
       }
 
-      function renderHome() {
+            function renderUsefulLinks() {
+        const grid = document.getElementById('usefulLinksGrid');
+        if (!grid) return;
+        const links = state.usefulLinks || [];
+        const badge = document.getElementById('navBadgeLinks');
+        if (badge) badge.textContent = `${links.length} ta`;
+
+        const canEditLinks = hasPermission('books_manage') || hasPermission('journals_manage') || state.currentUserRole === 'admin';
+
+        if (links.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">Hozircha foydali havolalar qo'shilmagan.</div>`;
+          return;
+        }
+
+        grid.innerHTML = links.map(lnk => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-4 hover:border-cyan-500/50 hover:shadow-md transition">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 text-[#00668c] border border-cyan-200">${escapeHtml(lnk.category || 'Platforma')}</span>
+                <span class="text-xs text-slate-400 truncate max-w-[160px]" title="${escapeHtml(lnk.url)}">${escapeHtml(lnk.url.replace(/^https?:\/\//, ''))}</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(lnk.title)}</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(lnk.desc || '')}</p>
+            </div>
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+              <a href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#00668c] text-white hover:bg-[#005270] transition shadow-xs">
+                🌐 Platformaga o'tish &rarr;
+              </a>
+              ${canEditLinks ? `
+              <div class="flex items-center justify-between gap-2 pt-1 text-xs">
+                <button type="button" data-action="edit-link" data-link-id="${escapeHtml(lnk.id)}" class="text-slate-500 hover:text-slate-800 font-semibold transition">✏️ Tahrirlash</button>
+                <button type="button" data-action="delete-link" data-link-id="${escapeHtml(lnk.id)}" class="text-rose-600 hover:text-rose-800 font-semibold transition">🗑️ O'chirish</button>
+              </div>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+function renderHome() {
         const hb = document.getElementById('homeBooksCount');
         if (hb) hb.textContent = `${(state.books || []).length} ta`;
         const hj = document.getElementById('homeJournalsCount');
@@ -4427,6 +4635,7 @@ function renderAll() {
         renderBlacklist();
         renderDigitalLibrary();
         renderHome();
+        renderUsefulLinks();
         renderJournalSection();
         renderReservations();
         renderPendingRegistrations();
@@ -5013,10 +5222,13 @@ function renderAll() {
           }
         });
 
-        // Reset Demo Data
-        document.getElementById('btnResetDemoData').addEventListener('click', () => {
-          openModal('modalResetConfirm');
-        });
+        // Reset Demo Data (guarded if element not in DOM)
+        const btnResetDemo = document.getElementById('btnResetDemoData');
+        if (btnResetDemo) {
+          btnResetDemo.addEventListener('click', () => {
+            openModal('modalResetConfirm');
+          });
+        }
         document.getElementById('btnConfirmResetYes').addEventListener('click', () => {
           state = buildInitialState();
           saveState();
@@ -5281,6 +5493,12 @@ function renderAll() {
                 blacklistReason: ''
               };
               state.readers.unshift(newReader);
+              const pendingPhone = localStorage.getItem('avtoyul_pending_phone');
+              if (pendingPhone && normalizePhone(newReader.phone).endsWith(pendingPhone.slice(-9))) {
+                state.currentReaderId = newReader.id;
+                localStorage.setItem('avtoyul_saved_reader_id', newReader.id);
+                localStorage.removeItem('avtoyul_pending_phone');
+              }
               saveState();
               renderAll();
               showToast(`✅ ${app.name} tasdiqlandi va Kitobxonlar ro'yxatiga (${newReader.cardNo}) qo'shildi!`, 'success');
@@ -5314,6 +5532,24 @@ function renderAll() {
             saveState();
             renderAll();
             showToast("Rol o'chirildi.", "info");
+          } else if (action === 'edit-link') {
+            const lId = actionBtn.getAttribute('data-link-id');
+            const lnk = (state.usefulLinks || []).find(x => x.id === lId);
+            if (lnk) {
+              document.getElementById('modalLinkFormTitle').textContent = `"${lnk.title}" havolasini tahrirlash`;
+              document.getElementById('linkFormId').value = lnk.id;
+              document.getElementById('linkTitleInput').value = lnk.title;
+              document.getElementById('linkUrlInput').value = lnk.url;
+              document.getElementById('linkCategoryInput').value = lnk.category || '';
+              document.getElementById('linkDescInput').value = lnk.desc || '';
+              openModal('modalLinkForm');
+            }
+          } else if (action === 'delete-link') {
+            const lId = actionBtn.getAttribute('data-link-id');
+            state.usefulLinks = (state.usefulLinks || []).filter(x => x.id !== lId);
+            saveState();
+            renderAll();
+            showToast("Havola o'chirildi.", "info");
           }
         });
         // Digital Library & Reader / Audio Controls
@@ -5826,6 +6062,55 @@ function renderAll() {
           else switchTab('readers');
         });
 
+        const btnAddLink = document.getElementById('btnOpenAddLinkModal');
+        if (btnAddLink) {
+          btnAddLink.addEventListener('click', () => {
+            document.getElementById('modalLinkFormTitle').textContent = "Yangi platforma havolasi";
+            document.getElementById('linkFormId').value = '';
+            document.getElementById('linkTitleInput').value = '';
+            document.getElementById('linkUrlInput').value = 'https://';
+            document.getElementById('linkCategoryInput').value = 'Platforma';
+            document.getElementById('linkDescInput').value = '';
+            openModal('modalLinkForm');
+          });
+        }
+
+        const formLink = document.getElementById('formUsefulLink');
+        if (formLink) {
+          formLink.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('linkFormId').value;
+            const title = document.getElementById('linkTitleInput').value.trim();
+            const url = document.getElementById('linkUrlInput').value.trim();
+            const category = document.getElementById('linkCategoryInput').value.trim() || 'Platforma';
+            const desc = document.getElementById('linkDescInput').value.trim();
+            if (!state.usefulLinks) state.usefulLinks = [];
+
+            if (editId) {
+              const existing = state.usefulLinks.find(x => x.id === editId);
+              if (existing) {
+                existing.title = title;
+                existing.url = url;
+                existing.category = category;
+                existing.desc = desc;
+                showToast(`"${title}" havolasi yangilandi!`, 'success');
+              }
+            } else {
+              state.usefulLinks.push({
+                id: 'lnk_' + Date.now(),
+                title,
+                url,
+                category,
+                desc
+              });
+              showToast(`"${title}" Foydali havolalar bo'limiga qo'shildi!`, 'success');
+            }
+            saveState();
+            closeModal('modalLinkForm');
+            renderAll();
+          });
+        }
+
         const btnAddRole = document.getElementById('btnOpenAddRoleModal');
         if (btnAddRole) {
           btnAddRole.addEventListener('click', () => {
@@ -5974,23 +6259,35 @@ function renderAll() {
               return;
             }
 
-            // Agar tasdiqlangan kitobxonlar ro'yxatida bor bo'lsa -> darhol kabinetiga kiradi
+            // 1. Agar allaqachon tasdiqlangan kitobxon bo'lsa -> darhol o'zining shaxsiy kabinetiga kiradi
             let existing = (state.readers || []).find(r => normalizePhone(r.phone).endsWith(normPhone.slice(-9)));
             if (existing) {
               state.currentReaderId = existing.id;
+              try { localStorage.removeItem('avtoyul_pending_phone'); } catch (err) {}
               saveState();
               closeModal('modalReaderRegister');
+              switchTab('mycabinet');
               renderAll();
-              showToast(`Xush kelibsiz, ${existing.name}! Telefon raqamingiz orqali tizimga kirdingiz.`, 'success');
+              showToast(`Xush kelibsiz, ${existing.name}! Shaxsiy kabinetingiz ochildi.`, 'success');
               return;
             }
 
-            // Agar ariza allaqachon yuborilgan bo'lsa
+            // 2. Aks holda Admin va Kutubxonachi tasdiqlashi uchun ariza yuboriladi
             if (!state.pendingRegistrations) state.pendingRegistrations = [];
             const alreadyPending = state.pendingRegistrations.find(p => p.status === 'pending' && normalizePhone(p.phone).endsWith(normPhone.slice(-9)));
+            try { localStorage.setItem('avtoyul_pending_phone', normPhone); } catch (err) {}
+
             if (alreadyPending) {
+              alreadyPending.name = name;
+              alreadyPending.org = org;
+              alreadyPending.dept = dept;
+              alreadyPending.pos = pos;
+              alreadyPending.group = [org, dept, pos].filter(Boolean).join(' • ');
+              saveState();
               closeModal('modalReaderRegister');
-              showToast("Sizning arizangiz allaqachon yuborilgan. Admin yoki Kutubxonachi tasdiqlashini kuting.", "info");
+              switchTab('mycabinet');
+              renderAll();
+              showToast("Arizangiz yangilandi! Admin yoki Kutubxonachi tasdiqlaganidan so'ng kabinetingiz avtomatik ochiladi.", "info");
               return;
             }
 
@@ -6001,15 +6298,16 @@ function renderAll() {
               org,
               dept,
               pos,
-              group: [org, dept, pos].filter(Boolean).join(' • '),
+              group: [org, dept, pos].filter(Boolean).join(' • ') || 'Umumiy',
               createdAt: getOffsetDateStr(0),
               status: 'pending'
             });
             saveState();
             formSelfReg.reset();
             closeModal('modalReaderRegister');
+            switchTab('mycabinet');
             renderAll();
-            showToast(`📩 Arizangiz qabul qilindi! Admin yoki Kutubxonachi tasdiqlaganidan so'ng telefon raqamingiz orqali kirishingiz mumkin.`, 'success');
+            showToast(`📩 Arizangiz Admin va Kutubxonachiga yuborildi! Tasdiqlangach "${name}" kabineti avtomatik ochiladi.`, 'success');
           });
         }
 
@@ -6088,7 +6386,7 @@ function renderAll() {
         initEvents();
         applyLanguage(state.currentLang || 'uz');
         applyUserRole(state.currentUserRole || 'reader', state.currentRoleName, state.currentRolePermissions);
-        const defaultTab = state.currentUserRole === 'admin' ? (state.activeTab || 'dashboard') : (state.currentUserRole === 'staff' ? (state.activeTab || 'reservations') : 'home');
+        const defaultTab = state.currentUserRole === 'admin' ? (state.activeTab || 'dashboard') : (state.currentUserRole === 'staff' ? (state.activeTab || 'reservations') : (state.activeTab && !['dashboard','circulation','overdue','reservations','readers','blacklist','roles'].includes(state.activeTab) ? state.activeTab : 'home'));
         switchTab(defaultTab);
       });
     })();
