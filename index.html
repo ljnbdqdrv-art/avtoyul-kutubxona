@@ -196,9 +196,7 @@
               <button type="button" id="btnOpenChangePwModal" title="Admin login va parolini o'zgartirish" class="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-200 hover:text-white px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 transition">
                 ⚙️ Login & Parol
               </button>
-              <button type="button" id="btnOpenCloudSyncModal" title="Barcha qurilmalar uchun umumiy baza (Firebase / Telegram)" class="superadmin-only hidden items-center gap-1 text-[11px] font-semibold text-amber-200 hover:text-white px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 transition">
-                ☁️ Umumiy Baza
-              </button>
+
               <button type="button" id="btnAdminLogout" title="Kitobxon rejimiga qaytish" class="text-[11px] font-semibold text-rose-300 hover:text-white underline">
                 Chiqish
               </button>
@@ -1561,59 +1559,7 @@
   </div>
 
 
-  <!-- ================= MODAL 16: UMUMIY BULUTLI BAZA (FIREBASE & TELEGRAM) ================= -->
-  <div id="modalCloudConfig" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in text-slate-900">
-      <div class="px-5 py-4 bg-[#0b253c] text-white flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-8 h-8 rounded-lg bg-cyan-400 text-slate-950 font-black flex items-center justify-center text-sm">☁️</span>
-          <div>
-            <h3 class="text-base font-bold">Umumiy Baza va Telegram Xabarnoma</h3>
-            <p class="text-[11px] text-slate-300">Barcha telefon va kompyuterlarni bitta bazaga ulash</p>
-          </div>
-        </div>
-        <button type="button" data-close-modal="modalCloudConfig" class="text-slate-300 hover:text-white p-1">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <form id="formCloudConfig" class="p-5 space-y-4">
-        <div class="p-3 bg-cyan-50 border border-cyan-200 rounded-xl text-xs text-cyan-950 space-y-1">
-          <div class="font-bold">💡 Nima uchun bu kerak?</div>
-          <p class="leading-relaxed">GitHub Pages oddiy fayl bo'lgani uchun telefonda kiritilgan ma'lumot boshqa kompyuterga o'tishi uchun bepul <strong>Firebase Realtime Database</strong> havolasi kerak bo'ladi.</p>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Supabase Project URL (Ulangan ✅)</label>
-          <input id="cloudDbUrlInput" type="url" placeholder="https://ykckksxgnufjylnayxtx.supabase.co" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Telegram Bot Token (Ixtiyoriy)</label>
-            <input id="tgBotTokenInput" type="text" placeholder="123456:ABC-DEF..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Admin Telegram Chat ID</label>
-            <input id="tgChatIdInput" type="text" placeholder="Masalan: 123456789" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
-          </div>
-        </div>
-
-        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
-          <button type="button" data-close-modal="modalCloudConfig" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
-            Bekor qilish
-          </button>
-          <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270] shadow-sm transition">
-            ☁️ Saqlash va Ulash
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-<!-- ================= MODAL 1: ISSUE BOOK (KITOB BERISH) ================= -->
+  <!-- ================= MODAL 1: ISSUE BOOK (KITOB BERISH) ================= -->
   <div id="modalIssueBook" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden animate-fade-in">
       <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
@@ -2775,8 +2721,196 @@ function diffDaysFromToday(dueDateStr) {
         }
       }
 
+      // ================= TRILINGUAL ENGINE (O'Z / ЎЗ / РУ) =================
+      function uzLatinToCyrillic(text) {
+        if (!text) return text;
+        let t = text
+          .replace(/O['‘’`]/g, 'Ў').replace(/o['‘’`]/g, 'ў')
+          .replace(/G['‘’`]/g, 'Ғ').replace(/g['‘’`]/g, 'ғ')
+          .replace(/SH/g, 'Ш').replace(/Sh/g, 'Ш').replace(/sh/g, 'ш')
+          .replace(/CH/g, 'Ч').replace(/Ch/g, 'Ч').replace(/ch/g, 'ч')
+          .replace(/YA/g, 'Я').replace(/Ya/g, 'Я').replace(/ya/g, 'я')
+          .replace(/YO/g, 'Ё').replace(/Yo/g, 'Ё').replace(/yo/g, 'ё')
+          .replace(/YU/g, 'Ю').replace(/Yu/g, 'Ю').replace(/yu/g, 'ю')
+          .replace(/YE/g, 'Е').replace(/Ye/g, 'Е').replace(/ye/g, 'е')
+          .replace(/Ts/g, 'Ц').replace(/ts/g, 'ц')
+          .replace(/(^|[\s(\["'])E/g, '$1Э').replace(/(^|[\s(\["'])e/g, '$1э');
+
+        const map = {
+          'A':'А','a':'а','B':'Б','b':'б','D':'Д','d':'д','E':'Е','e':'е',
+          'F':'Ф','f':'ф','G':'Г','g':'г','H':'Ҳ','h':'ҳ','I':'И','i':'и',
+          'J':'Ж','j':'ж','K':'К','k':'к','L':'Л','l':'л','M':'М','m':'м',
+          'N':'Н','n':'н','O':'О','o':'о','P':'П','p':'п','Q':'Қ','q':'қ',
+          'R':'Р','r':'р','S':'С','s':'с','T':'Т','t':'т','U':'У','u':'у',
+          'V':'В','v':'в','X':'Х','x':'х','Y':'Й','y':'й','Z':'З','z':'з',
+          "'":'ъ','‘':'ъ','’':'ъ'
+        };
+        return t.replace(/[A-Za-z'‘’]/g, ch => map[ch] || ch);
+      }
+
+      const RU_DICT = {
+        "Avtoyul Kutubxona": "Библиотека Автойул",
+        "Raqamli Kutubxona": "Цифровая библиотека",
+        "Bosh sahifa": "Главная",
+        "Mening kabinetim": "Мой кабинет",
+        "Boshqaruv (KPI)": "Управление (KPI)",
+        "Oldi-berdi jurnali": "Журнал выдачи",
+        "Muddati o'tganlar": "Просроченные",
+        "Buyurtmalar (Zakaz)": "Заказы (Бронь)",
+        "Kitoblar fondi": "Фонд книг",
+        '"Yillar va yo\'llar"': '"Годы и дороги"',
+        "Foydali havolalar": "Полезные ссылки",
+        "Kitobxonlar": "Читатели",
+        "Qora ro'yxat": "Чёрный список",
+        "Rollar boshqaruvi": "Управление ролями",
+        "🔐 Admin / Kutubxonachi": "🔐 Админ / Библиотекарь",
+        "📱 Ro'yxatdan o'tish": "📱 Регистрация",
+        "🎙️ Google AI Ovoz": "🎙️ Google AI Голос",
+        "Kitob berish": "Выдать книгу",
+        "Kitob qo'shish": "Добавить книгу",
+        "Kitobxon+": "Читатель+",
+        "Excel Hisobot (.xlsx)": "Отчёт Excel (.xlsx)",
+        "Chiqish": "Выйти",
+        "⚙️ Login & Parol": "⚙️ Логин и Пароль",
+        "Avtomobil yo'llari sohasi raqamli kutubxonasi": "Цифровая библиотека сферы автомобильных дорог",
+        "Avtoyul Kutubxona platformasiga xush kelibsiz!": "Добро пожаловать на платформу Avtoyul Kutubxona!",
+        "Sohaviy darsliklar, normativ hujjatlar va \"Yangi O'zbekistonda yillar va yo'llar\" jurnalining barcha sonlari endi bitta tizimda. Kitoblarni onlayn o'qing, ovozli tinglang yoki olib ketishga oldindan band qiling.": "Отраслевые учебники, нормативные документы и все выпуски журнала «Yangi O'zbekistonda yillar va yo'llar» в единой системе. Читайте онлайн, слушайте аудио или бронируйте заранее.",
+        "📚 Kitoblar fondini ko'rish": "📚 Смотреть фонд книг",
+        "📰 \"Yillar va yo'llar\" jurnali": "📰 Журнал «Годы и дороги»",
+        "🌐 Foydali havolalar": "🌐 Полезные ссылки",
+        "👤 Mening kabinetim": "👤 Мой кабинет",
+        "Kitoblar fondi": "Фонд книг",
+        "Jurnal sonlari": "Выпуски журнала",
+        "Saytga tashriflar": "Посещений сайта",
+        "Yo'lda kelayotganda band qiling": "Бронируйте по пути",
+        "Kitoblar fondidan o'zingizga kerakli kitobni tanlab, kelish soatingizni belgilang — kutubxonachi uni siz kelguningizcha tayyorlab qo'yadi.": "Выберите нужную книгу в каталоге и укажите время визита — библиотекарь подготовит её к вашему приходу.",
+        "Elektron matn va PDF mutolaa": "Чтение текста и PDF",
+        "Darslik va jurnallarni to'liq ekranli rejimda o'qing hamda o'zbekcha Google diktori yordamida audio formatda tinglang.": "Читайте учебники и журналы в полноэкранном режиме и слушайте в аудиоформате с узбекским диктором Google.",
+        "Telefon orqali ro'yxatdan o'tish": "Регистрация по телефону",
+        "Ro'yxatdan o'tish tugmasi orqali tashkilot, bo'lim va lavozimingizni yuboring — Admin yoki Kutubxonachi tasdiqlashi bilan hisobingiz faollashadi.": "Отправьте организацию, отдел и должность через кнопку регистрации — после подтверждения Админом или Библиотекарем ваш кабинет активируется.",
+        "Foydali havolalar va Sohaviy platformalar": "Полезные ссылки и отраслевые платформы",
+        "AvtoyulResurs.uz, AvtoyulNorma.uz, AvtoyulIlm.uz va AI Laboratoriya portallariga tezkor o'tish": "Быстрый переход к порталам AvtoyulResurs.uz, AvtoyulNorma.uz, AvtoyulIlm.uz и AI Лаборатория",
+        "Barchasini ko'rish / Boshqarish →": "Смотреть все / Управление →",
+        "Ochish →": "Открыть →",
+        "🌐 Platformaga o'tish →": "🌐 Перейти на платформу →",
+        "Kitoblar bazasi va Elektron katalog": "База книг и Электронный каталог",
+        "Kutubxonadagi mavjud kitoblar, javon manzili va olib ketishga band qilish": "Доступные книги в библиотеке, адрес полки и бронирование",
+        "Yangi kitob qo'shish": "Добавить новую книгу",
+        "Qidiruv (Nomi, muallif, inventar kodi)": "Поиск (Название, автор, инв. код)",
+        "Bo'lim / Janr": "Раздел / Жанр",
+        "Javonda mavjudligi": "Наличие на полке",
+        "Barcha yo'l xo'jaligi yo'nalishlari": "Все направления дорожного хозяйства",
+        "Barcha kitoblar": "Все книги",
+        "Faqat javonda bor kitoblar": "Только в наличии на полке",
+        "Barcha nusxasi qo'lda (Tugagan)": "Все экземпляры выданы",
+        "📖 O'qish (PDF)": "📖 Читать (PDF)",
+        "🎧 Tinglash": "🎧 Слушать",
+        "📦 Olib ketishga band qilish (Zakaz)": "📦 Забронировать (Заказ)",
+        "⚠️ Javonda tugagan (Band qilish)": "⚠️ Нет на полке (Бронь)",
+        "Tahrirlash": "Редактировать",
+        "O'chirish": "Удалить",
+        "Kitobxonga berish": "Выдать читателю",
+        "📖 Mutolaa (PDF)": "📖 Читать (PDF)",
+        "🎧 Audio tinglash": "🎧 Слушать аудио",
+        "✏️ Tahrirlash": "✏️ Редактировать",
+        "🗑️ O'chirish": "🗑️ Удалить",
+        "Shaxsiy hisobingiz": "Ваш личный кабинет",
+        "+ Yangi registratsiya": "+ Новая регистрация",
+        "🔄 Kirish / Almashtirish": "🔄 Вход / Сменить",
+        "Qo'limdagi kitoblar": "Книги на руках",
+        "Kechikkan / Diqqat": "Просроченные / Внимание",
+        "O'qilgan / Qaytarilgan": "Прочитано / Возвращено",
+        "Mening buyurtmalarim (Olib ketishga band qilingan kitoblar)": "Мои заказы (Забронированные книги)",
+        "+ Kitob tanlash va band qilish": "+ Выбрать и забронировать",
+        "Hozirda qo'lingizda bo'lgan kitoblar": "Книги у вас на руках",
+        "Katalogdan yangi kitob qidirish →": "Найти новую книгу в каталоге →",
+        "Mutolaa tarixi (Avval o'qilgan va qaytarilgan kitoblar)": "История чтения (Возвращённые книги)",
+        "Asl PDF fayl ko'rinishi": "Оригинал PDF",
+        "Elektron matn": "Электронный текст",
+        "Audio tinglash": "Слушать аудио",
+        "Yopish": "Закрыть",
+        "Bekor qilish": "Отмена",
+        "Saqlash": "Сохранить",
+        "Tizimga kirish": "Войти в систему",
+        "Kutubxona fondi": "Фонд библиотеки",
+        "Muddati o'tganlar": "Просроченные",
+        "Faol kitobxonlar": "Активные читатели"
+      };
+
+      function translateTextValue(orig, lang) {
+        if (!orig || lang === 'uz') return orig;
+        const trimmed = orig.trim();
+        if (!trimmed) return orig;
+        const leading = orig.match(/^\s*/)[0];
+        const trailing = orig.match(/\s*$/)[0];
+
+        if (lang === 'cyrl') {
+          return leading + uzLatinToCyrillic(trimmed) + trailing;
+        }
+        if (lang === 'ru') {
+          if (RU_DICT[trimmed]) return leading + RU_DICT[trimmed] + trailing;
+          // Partial common patterns for Russian
+          let out = trimmed
+            .replace(/^Javonda: (\d+) ta$/, 'На полке: $1 шт')
+            .replace(/^(\d+) ta kitob$/, '$1 кн.')
+            .replace(/^(\d+) ta son$/, '$1 вып.')
+            .replace(/^(\d+) ta$/, '$1 шт')
+            .replace(/^Bo'lim:$/, 'Раздел:')
+            .replace(/^Fond:$/, 'Фонд:')
+            .replace(/^Tashriflar:$/, 'Визиты:')
+            .replace(/^Bugungi sana: (.+) • Raqamli nazorat tizimi$/, 'Сегодня: $1 • Цифровая система')
+            .replace(/ — Shaxsiy hisob$/, ' — Личный кабинет')
+            .replace(/^⏳ Yangi zakaz \(Tayyorlash kerak\)$/, '⏳ Новый заказ (Подготовить)')
+            .replace(/^✅ Tayyor! Olib ketish kutilmoqda$/, '✅ Готово! Ожидает выдачи')
+            .replace(/^📚 Olib ketilgan \(Qo‘lda\)$/, '📚 Выдано (На руках)')
+            .replace(/^✔️ Qaytarilgan$/, '✔️ Возвращено');
+          return leading + out + trailing;
+        }
+        return orig;
+      }
+
+      function translateDomTree(lang) {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const p = node.parentElement;
+            if (!p) return NodeFilter.FILTER_REJECT;
+            const tag = p.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || p.closest('#readerTextView')) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        let n;
+        while ((n = walker.nextNode())) {
+          if (n.__origUz === undefined) {
+            n.__origUz = n.nodeValue;
+          } else if (state.currentLang === 'uz' && n.nodeValue !== n.__origUz && !n.__wasTranslated) {
+            // Dynamic content updated while in uz mode
+            n.__origUz = n.nodeValue;
+          }
+          const targetText = translateTextValue(n.__origUz, lang);
+          if (n.nodeValue !== targetText) {
+            n.nodeValue = targetText;
+            n.__wasTranslated = (lang !== 'uz');
+          }
+        }
+      }
+
+      function updateLangButtonsUI(lang) {
+        document.querySelectorAll('.lang-switch-btn').forEach(b => {
+          const active = b.getAttribute('data-lang-switch') === lang;
+          b.className = active
+            ? 'lang-switch-btn px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-slate-900'
+            : 'lang-switch-btn px-2 py-0.5 rounded-full text-[11px] text-slate-300 hover:text-white';
+        });
+      }
+
       function applyLanguage(lang) {
         state.currentLang = lang || 'uz';
+        updateLangButtonsUI(state.currentLang);
+        translateDomTree(state.currentLang);
       }
 
 function loadState() {
@@ -5044,6 +5178,9 @@ function renderAll() {
         renderPendingRegistrations();
         renderRoles();
         renderMyCabinet();
+        if (state.currentLang && state.currentLang !== 'uz') {
+          translateDomTree(state.currentLang);
+        }
       }
 
       // Modal Helpers
@@ -6086,15 +6223,11 @@ function renderAll() {
         document.querySelectorAll('.lang-switch-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const lang = btn.getAttribute('data-lang-switch') || 'uz';
-            document.querySelectorAll('.lang-switch-btn').forEach(b => {
-              const active = b.getAttribute('data-lang-switch') === lang;
-              if (active) {
-                b.className = 'lang-switch-btn px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-slate-900';
-              } else {
-                b.className = 'lang-switch-btn px-2 py-0.5 rounded-full text-[11px] text-slate-300 hover:text-white';
-              }
-            });
-            showToast(lang === 'uz' ? "O'zbek tili tanlandi" : (lang === 'cyrl' ? "Ўзбек тили танланди" : "Русский язык выбран"), 'info');
+            state.currentLang = lang;
+            saveState();
+            renderAll();
+            applyLanguage(lang);
+            showToast(lang === 'uz' ? "O'zbek tili (Lotin) tanlandi" : (lang === 'cyrl' ? "Ўзбек тили (Кирилл) танланди" : "Выбран русский язык"), 'info');
           });
         });
 
@@ -6519,33 +6652,6 @@ function renderAll() {
             saveState();
             closeModal('modalLinkForm');
             renderAll();
-          });
-        }
-
-        const btnCloudSync = document.getElementById('btnOpenCloudSyncModal');
-        if (btnCloudSync) {
-          btnCloudSync.addEventListener('click', () => {
-            const cfg = getCloudConfig();
-            document.getElementById('cloudDbUrlInput').value = cfg.dbUrl || '';
-            document.getElementById('tgBotTokenInput').value = cfg.tgToken || '';
-            document.getElementById('tgChatIdInput').value = cfg.tgChatId || '';
-            openModal('modalCloudConfig');
-          });
-        }
-
-        const formCloud = document.getElementById('formCloudConfig');
-        if (formCloud) {
-          formCloud.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const cfg = {
-              dbUrl: (document.getElementById('cloudDbUrlInput').value || '').trim().replace(/\/+$/, ''),
-              tgToken: (document.getElementById('tgBotTokenInput').value || '').trim(),
-              tgChatId: (document.getElementById('tgChatIdInput').value || '').trim()
-            };
-            localStorage.setItem('avtoyul_cloud_config', JSON.stringify(cfg));
-            closeModal('modalCloudConfig');
-            await pushCloudState();
-            showToast("☁️ Umumiy baza va xabarnoma sozlamalari saqlandi!", "success");
           });
         }
 
