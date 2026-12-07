@@ -2950,25 +2950,13 @@ function loadState() {
         }
       }
 
-            // ================= SUPABASE REAL-TIME CLOUD SYNC =================
+            // ================= SUPABASE REAL-TIME CLOUD SYNC (ATOMIC ROWS) =================
       const SUPABASE_URL = 'https://ykckksxgnufjylnayxtx.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_3dpkhfYKuj8Te32ifJ1xAQ_UgbB_IWg';
       const DEFAULT_TG_BOT_TOKEN = '';
       const DEFAULT_TG_CHAT_ID = '';
 
       function getCloudConfig() {
-        try {
-          const raw = localStorage.getItem('avtoyul_cloud_config');
-          if (raw) {
-            const p = JSON.parse(raw);
-            return {
-              dbUrl: (p.dbUrl || SUPABASE_URL).replace(/\/+$/, ''),
-              apiKey: p.apiKey || SUPABASE_KEY,
-              tgToken: p.tgToken || DEFAULT_TG_BOT_TOKEN,
-              tgChatId: p.tgChatId || DEFAULT_TG_CHAT_ID
-            };
-          }
-        } catch (e) {}
         return {
           dbUrl: SUPABASE_URL,
           apiKey: SUPABASE_KEY,
@@ -2989,6 +2977,35 @@ function loadState() {
       }
 
       let isPullingCloud = false;
+
+      async function pushAtomicRow(rowId, rowData) {
+        const cfg = getCloudConfig();
+        try {
+          const resp = await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?on_conflict=id`, {
+            method: 'POST',
+            headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+            body: JSON.stringify({
+              id: rowId,
+              data: rowData,
+              updated_at: new Date().toISOString()
+            })
+          });
+          return resp.ok;
+        } catch (e) {
+          console.warn('Atomic push error:', e);
+          return false;
+        }
+      }
+
+      async function deleteAtomicRow(rowId) {
+        const cfg = getCloudConfig();
+        try {
+          await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.${encodeURIComponent(rowId)}`, {
+            method: 'DELETE',
+            headers: getSupabaseHeaders(cfg)
+          });
+        } catch (e) {}
+      }
 
       async function pushCloudState() {
         const cfg = getCloudConfig();
@@ -3027,32 +3044,81 @@ function loadState() {
         if (!cfg.dbUrl || !cfg.apiKey || isPullingCloud) return false;
         isPullingCloud = true;
         try {
-          const resp = await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.main&select=data,updated_at`, {
-            method: 'GET',
-            headers: getSupabaseHeaders(cfg)
-          });
-          if (!resp.ok) return false;
-          const rows = await resp.json();
-          if (!Array.isArray(rows) || rows.length === 0) {
-            // Seed initial cloud row if empty
-            await pushCloudState();
-            return true;
-          }
-          const data = rows[0] && rows[0].data;
-          if (!data || typeof data !== 'object') return false;
+          const [mainResp, regResp, resResp] = await Promise.all([
+            fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.main&select=data,updated_at`, {
+              method: 'GET',
+              headers: getSupabaseHeaders(cfg)
+            }),
+            fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.reg_*&select=id,data`, {
+              method: 'GET',
+              headers: getSupabaseHeaders(cfg)
+            }),
+            fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=like.res_*&select=id,data`, {
+              method: 'GET',
+              headers: getSupabaseHeaders(cfg)
+            })
+          ]);
 
-          if (Array.isArray(data.books)) state.books = data.books;
-          if (Array.isArray(data.readers)) state.readers = data.readers;
-          if (Array.isArray(data.loans)) state.loans = data.loans;
-          if (Array.isArray(data.journals)) state.journals = data.journals;
-          if (Array.isArray(data.reservations)) state.reservations = data.reservations;
-          if (Array.isArray(data.pendingRegistrations)) state.pendingRegistrations = data.pendingRegistrations;
-          if (Array.isArray(data.usefulLinks)) state.usefulLinks = data.usefulLinks;
-          if (Array.isArray(data.roles)) state.roles = data.roles;
-          if (typeof data.visitorCount === 'number' && data.visitorCount > (state.visitorCount || 0)) {
-            state.visitorCount = data.visitorCount;
-            localStorage.setItem('avtoyul_visitor_count', String(state.visitorCount));
-            updateVisitorDisplay(state.visitorCount);
+          if (mainResp.ok) {
+            const rows = await mainResp.json();
+            if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+              const data = rows[0].data;
+              if (Array.isArray(data.books)) state.books = data.books;
+              if (Array.isArray(data.readers)) state.readers = data.readers;
+              if (Array.isArray(data.loans)) state.loans = data.loans;
+              if (Array.isArray(data.journals)) state.journals = data.journals;
+              if (Array.isArray(data.reservations)) state.reservations = data.reservations;
+              if (Array.isArray(data.pendingRegistrations)) state.pendingRegistrations = data.pendingRegistrations;
+              if (Array.isArray(data.usefulLinks)) state.usefulLinks = data.usefulLinks;
+              if (Array.isArray(data.roles)) state.roles = data.roles;
+              if (typeof data.visitorCount === 'number' && data.visitorCount > (state.visitorCount || 0)) {
+                state.visitorCount = data.visitorCount;
+                localStorage.setItem('avtoyul_visitor_count', String(state.visitorCount));
+                updateVisitorDisplay(state.visitorCount);
+              }
+            } else if (Array.isArray(rows) && rows.length === 0) {
+              await pushCloudState();
+            }
+          }
+
+          // Merge atomic pending registrations (reg_*) so they are NEVER lost
+          if (regResp.ok) {
+            const regRows = await regResp.json();
+            if (Array.isArray(regRows)) {
+              if (!Array.isArray(state.pendingRegistrations)) state.pendingRegistrations = [];
+              for (const rr of regRows) {
+                const item = rr && rr.data;
+                if (!item || !item.phone) continue;
+                const np = normalizePhone(item.phone).slice(-9);
+                const alreadyApproved = (state.readers || []).some(r => normalizePhone(r.phone).endsWith(np));
+                if (alreadyApproved) {
+                  deleteAtomicRow(rr.id);
+                  continue;
+                }
+                const idx = state.pendingRegistrations.findIndex(p => p.id === item.id || normalizePhone(p.phone).endsWith(np));
+                if (idx === -1) {
+                  state.pendingRegistrations.unshift(item);
+                } else if (state.pendingRegistrations[idx].status === 'pending') {
+                  state.pendingRegistrations[idx] = item;
+                }
+              }
+            }
+          }
+
+          // Merge atomic reservations (res_*)
+          if (resResp.ok) {
+            const resRows = await resResp.json();
+            if (Array.isArray(resRows)) {
+              if (!Array.isArray(state.reservations)) state.reservations = [];
+              for (const rs of resRows) {
+                const item = rs && rs.data;
+                if (!item || !item.id) continue;
+                const idx = state.reservations.findIndex(x => x.id === item.id);
+                if (idx === -1) {
+                  state.reservations.unshift(item);
+                }
+              }
+            }
           }
 
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -3082,7 +3148,7 @@ function loadState() {
         } catch (e) {}
       }
 
-      function isAuthorizedUser() {
+function isAuthorizedUser() {
         if (state.currentUserRole === 'admin' || state.currentUserRole === 'staff') return true;
         if (state.currentReaderId && (state.readers || []).some(r => r.id === state.currentReaderId)) {
           return true;
@@ -6071,6 +6137,7 @@ function renderAll() {
             const app = (state.pendingRegistrations || []).find(x => x.id === regId);
             if (app) {
               app.status = 'approved';
+              deleteAtomicRow('reg_' + normalizePhone(app.phone).slice(-9));
               const newReader = {
                 id: 'r' + Date.now(),
                 cardNo: `K-00${state.readers.length + 1}`,
@@ -6097,6 +6164,7 @@ function renderAll() {
             const app = (state.pendingRegistrations || []).find(x => x.id === regId);
             if (app) {
               app.status = 'rejected';
+              deleteAtomicRow('reg_' + normalizePhone(app.phone).slice(-9));
               saveState();
               pushCloudState();
               renderAll();
@@ -6832,6 +6900,7 @@ function renderAll() {
             if (!state.reservations) state.reservations = [];
             state.reservations.unshift(newRes);
             saveState();
+            await pushAtomicRow('res_' + newRes.id, newRes);
             await pushCloudState();
             closeModal('modalReserveBook');
             renderAll();
@@ -6882,6 +6951,8 @@ function renderAll() {
               alreadyPending.pos = pos;
               alreadyPending.group = [org, dept, pos].filter(Boolean).join(' • ');
               saveState();
+              await pushAtomicRow('reg_' + normPhone.slice(-9), alreadyPending);
+              await pushCloudState();
               closeModal('modalReaderRegister');
               switchTab('mycabinet');
               renderAll();
@@ -6889,9 +6960,7 @@ function renderAll() {
               return;
             }
 
-            await pullCloudState(true);
-            if (!state.pendingRegistrations) state.pendingRegistrations = [];
-            state.pendingRegistrations.unshift({
+            const newApp = {
               id: 'REG-' + Date.now(),
               name,
               phone,
@@ -6901,8 +6970,12 @@ function renderAll() {
               group: [org, dept, pos].filter(Boolean).join(' • ') || 'Umumiy',
               createdAt: getOffsetDateStr(0),
               status: 'pending'
-            });
+            };
+            await pullCloudState(true);
+            if (!state.pendingRegistrations) state.pendingRegistrations = [];
+            state.pendingRegistrations.unshift(newApp);
             saveState();
+            await pushAtomicRow('reg_' + normPhone.slice(-9), newApp);
             await pushCloudState();
             formSelfReg.reset();
             closeModal('modalReaderRegister');
