@@ -4928,6 +4928,246 @@ function renderMyCabinet() {
           }).join('');
         }
       }
+      function getLinkBrandTheme(lnk, idx) {
+        const title = (lnk.title || '').toLowerCase();
+        const cat = (lnk.category || '').toLowerCase();
+        if (title.includes('resurs') || cat.includes('resurs')) {
+          return {
+            icon: '🛣️',
+            bar: 'from-cyan-500 via-sky-500 to-blue-600',
+            iconBg: 'from-cyan-500 to-blue-600',
+            badge: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+            btn: 'bg-cyan-50 text-cyan-800 group-hover:bg-cyan-600 group-hover:text-white',
+            borderHover: 'hover:border-cyan-400'
+          };
+        }
+        if (title.includes('norma') || cat.includes('normativ')) {
+          return {
+            icon: '⚖️',
+            bar: 'from-indigo-500 via-violet-500 to-purple-600',
+            iconBg: 'from-indigo-500 to-purple-600',
+            badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+            btn: 'bg-indigo-50 text-indigo-800 group-hover:bg-indigo-600 group-hover:text-white',
+            borderHover: 'hover:border-indigo-400'
+          };
+        }
+        if (title.includes('ilm') || cat.includes('ilmiy')) {
+          return {
+            icon: '🎓',
+            bar: 'from-emerald-500 via-teal-500 to-cyan-600',
+            iconBg: 'from-emerald-500 to-teal-600',
+            badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+            btn: 'bg-emerald-50 text-emerald-800 group-hover:bg-emerald-600 group-hover:text-white',
+            borderHover: 'hover:border-emerald-400'
+          };
+        }
+        if (title.includes('ai') || title.includes('lab') || cat.includes('laboratoriya')) {
+          return {
+            icon: '🤖',
+            bar: 'from-amber-500 via-orange-500 to-rose-500',
+            iconBg: 'from-amber-500 to-rose-500',
+            badge: 'bg-amber-50 text-amber-900 border-amber-200',
+            btn: 'bg-amber-50 text-amber-900 group-hover:bg-orange-600 group-hover:text-white',
+            borderHover: 'hover:border-amber-400'
+          };
+        }
+        const fallbacks = [
+          { icon: '🌐', bar: 'from-sky-500 to-blue-600', iconBg: 'from-sky-500 to-blue-600', badge: 'bg-sky-50 text-sky-800 border-sky-200', btn: 'bg-sky-50 text-sky-800 group-hover:bg-sky-600 group-hover:text-white', borderHover: 'hover:border-sky-400' },
+          { icon: '🚀', bar: 'from-fuchsia-500 to-purple-600', iconBg: 'from-fuchsia-500 to-purple-600', badge: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200', btn: 'bg-fuchsia-50 text-fuchsia-800 group-hover:bg-fuchsia-600 group-hover:text-white', borderHover: 'hover:border-fuchsia-400' }
+        ];
+        return fallbacks[idx % fallbacks.length];
+      }
+
+      function renderUsefulLinks() {
+        const grid = document.getElementById('usefulLinksGrid');
+        const links = state.usefulLinks || [];
+        const badge = document.getElementById('navBadgeLinks');
+        if (badge) badge.textContent = `${links.length} ta`;
+
+        const homeGrid = document.getElementById('homeUsefulLinksGrid');
+        if (homeGrid) {
+          homeGrid.innerHTML = links.map((lnk, idx) => {
+            const th = getLinkBrandTheme(lnk, idx);
+            const domain = escapeHtml((lnk.url || '').replace(/^https?:\/\//, '').split('/')[0]);
+            return `
+              <a href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer" class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white ${th.borderHover} shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
+                <div class="h-1.5 w-full bg-gradient-to-r ${th.bar}"></div>
+                <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${th.iconBg} text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+                        ${th.icon}
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${th.badge}">${escapeHtml(lnk.category || 'Platforma')}</span>
+                    </div>
+                    <div>
+                      <h4 class="font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-[#00668c] transition">${escapeHtml(lnk.title)}</h4>
+                      <p class="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(lnk.desc || '')}</p>
+                    </div>
+                  </div>
+                  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-mono text-slate-400 truncate">${domain}</span>
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${th.btn} transition shrink-0">
+                      Ochish &rarr;
+                    </span>
+                  </div>
+                </div>
+              </a>
+            `;
+          }).join('');
+        }
+
+        if (!grid) return;
+        const canEditLinks = hasPermission('books_manage') || hasPermission('journals_manage') || state.currentUserRole === 'admin';
+
+        if (links.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-500">Hozircha foydali havolalar qo'shilmagan.</div>`;
+          return;
+        }
+
+        grid.innerHTML = links.map((lnk, idx) => {
+          const th = getLinkBrandTheme(lnk, idx);
+          const domain = escapeHtml((lnk.url || '').replace(/^https?:\/\//, ''));
+          return `
+            <div class="group relative overflow-hidden bg-white rounded-2xl border border-slate-200 ${th.borderHover} shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between">
+              <div class="h-1.5 w-full bg-gradient-to-r ${th.bar}"></div>
+              <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${th.iconBg} text-white flex items-center justify-center text-xl shadow-sm shrink-0">
+                      ${th.icon}
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${th.badge}">${escapeHtml(lnk.category || 'Platforma')}</span>
+                  </div>
+                  <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">${escapeHtml(lnk.title)}</h3>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(lnk.desc || '')}</p>
+                    <p class="text-[11px] font-mono text-slate-400 mt-1.5 truncate" title="${escapeHtml(lnk.url)}">🔗 ${domain}</p>
+                  </div>
+                </div>
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                  <a href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r ${th.bar} text-white hover:opacity-95 transition shadow-xs">
+                    🌐 Platformaga o'tish &rarr;
+                  </a>
+                  ${canEditLinks ? `
+                  <div class="flex items-center justify-between gap-2 pt-1 text-xs">
+                    <button type="button" data-action="edit-link" data-link-id="${escapeHtml(lnk.id)}" class="text-slate-500 hover:text-slate-800 font-semibold transition">✏️ Tahrirlash</button>
+                    <button type="button" data-action="delete-link" data-link-id="${escapeHtml(lnk.id)}" class="text-rose-600 hover:text-rose-800 font-semibold transition">🗑️ O'chirish</button>
+                  </div>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderHome() {
+        const hb = document.getElementById('homeBooksCount');
+        if (hb) hb.textContent = `${(state.books || []).length} ta`;
+        const hj = document.getElementById('homeJournalsCount');
+        if (hj) hj.textContent = `${(state.journals || []).length} ta`;
+        const hv = document.getElementById('homeVisitorsCount');
+        const vc = document.getElementById('visitorCountDisplay');
+        if (hv && vc) hv.textContent = vc.textContent;
+      }
+
+      function renderPendingRegistrations() {
+        const card = document.getElementById('pendingRegistrationsCard');
+        const listEl = document.getElementById('pendingRegistrationsList');
+        const badgeEl = document.getElementById('pendingRegCountBadge');
+        const pending = (state.pendingRegistrations || []).filter(p => p.status === 'pending');
+        if (badgeEl) badgeEl.textContent = pending.length;
+
+        const buildCardHtml = (app) => `
+          <div class="bg-white rounded-xl border border-amber-300 p-3.5 shadow-xs space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-slate-900">${escapeHtml(app.name)}</div>
+                <div class="text-xs font-semibold text-[#00668c]">📱 ${escapeHtml(app.phone)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Kutilmoqda</span>
+            </div>
+            <div class="text-xs text-slate-600 space-y-0.5 bg-slate-50 p-2 rounded-lg border border-slate-100">
+              <div><strong>Tashkilot:</strong> ${escapeHtml(app.org || '—')}</div>
+              <div><strong>Bo'lim:</strong> ${escapeHtml(app.dept || '—')} &bull; <strong>Lavozim:</strong> ${escapeHtml(app.pos || '—')}</div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" data-action="reject-reg" data-reg-id="${escapeHtml(app.id)}" class="px-3 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">❌ Rad etish</button>
+              <button type="button" data-action="approve-reg" data-reg-id="${escapeHtml(app.id)}" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">✅ Tasdiqlash</button>
+            </div>
+          </div>
+        `;
+
+        const dashBox = document.getElementById('dashboardPendingRegBox');
+        const dashList = document.getElementById('dashboardPendingRegList');
+        const dashCount = document.getElementById('dashPendingRegCount');
+        if (dashBox && dashList) {
+          dashBox.classList.toggle('hidden', pending.length === 0);
+          if (dashCount) dashCount.textContent = pending.length;
+          dashList.innerHTML = pending.map(buildCardHtml).join('');
+        }
+
+        const resBox = document.getElementById('reservationsPendingRegBox');
+        const resList = document.getElementById('reservationsPendingRegList');
+        const resCount = document.getElementById('resPendingRegCount');
+        if (resBox && resList) {
+          resBox.classList.toggle('hidden', pending.length === 0);
+          if (resCount) resCount.textContent = pending.length;
+          resList.innerHTML = pending.map(buildCardHtml).join('');
+        }
+
+        if (!card || !listEl) return;
+        if (pending.length === 0) {
+          listEl.innerHTML = `<div class="col-span-full text-xs text-amber-800/80 py-2">Hozircha tasdiqlash kutilayotgan yangi arizalar yo'q.</div>`;
+          return;
+        }
+        listEl.innerHTML = pending.map(buildCardHtml).join('');
+      }
+
+      function renderRoles() {
+        const grid = document.getElementById('rolesGridContainer');
+        if (!grid) return;
+        const roles = state.roles || [];
+        const permLabels = {
+          reservations: '📦 Buyurtmalar (Zakaz)',
+          circulation: '📋 Oldi-berdi jurnali',
+          overdue: '⏰ Muddati o‘tganlar',
+          readers: '👥 Kitobxonlar & Tasdiqlash',
+          books_manage: '📚 Kitob va PDF qo‘shish',
+          journals_manage: '📰 Jurnal qo‘shish',
+          dashboard: '📊 KPI & Excel hisobot'
+        };
+
+        if (roles.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-xl border border-slate-200 text-center text-slate-500">Hozircha qo'shimcha rollar yaratilmagan.</div>`;
+          return;
+        }
+
+        grid.innerHTML = roles.map(role => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-[#00668c] border border-cyan-200">Xodim roli</span>
+                  <h3 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(role.name)}</h3>
+                </div>
+                <div class="text-right text-xs">
+                  <div class="text-slate-500">Login: <strong class="font-mono text-slate-900">${escapeHtml(role.login)}</strong></div>
+                  <div class="text-slate-500">Parol: <strong class="font-mono text-slate-900">${escapeHtml(role.password)}</strong></div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                ${(role.permissions || []).map(p => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">${permLabels[p] || p}</span>`).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" data-action="edit-role" data-role-id="${escapeHtml(role.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">✏️ Tahrirlash</button>
+              <button type="button" data-action="delete-role" data-role-id="${escapeHtml(role.id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">🗑️ O'chirish</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
 function renderAll() {
         renderKPIs();
         renderDashboard();
