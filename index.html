@@ -751,6 +751,28 @@
           </table>
         </div>
       </div>
+      <!-- 5-bosqich: Amallar jurnali va zaxira nusxalar (faqat Admin) -->
+      <div id="adminAuditBackupBox" class="hidden grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-black text-slate-900">📜 Amallar jurnali</h3>
+            <div class="flex items-center gap-2">
+              <input id="auditSearchInput" type="text" placeholder="Qidirish: ism, amal..." class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs w-40 sm:w-52" />
+              <button type="button" id="btnAuditRefresh" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200">🔄</button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">Kim, qachon, nima qildi — avtomatik yoziladi, 1 yil saqlanadi.</p>
+          <div id="auditListBox" class="max-h-[420px] overflow-y-auto divide-y divide-slate-100 text-sm"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-black text-slate-900">💾 Zaxira nusxalar</h3>
+            <button type="button" id="btnBackupNow" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00668c] text-white hover:bg-[#005270]">＋ Hozir zaxira olish</button>
+          </div>
+          <p class="text-[11px] text-slate-500">Har kuni soat 03:00 da avtomatik olinadi (30 kun saqlanadi). Ma'lumot keskin kamaysa — himoya zaxirasi o'zi olinadi.</p>
+          <div id="backupListBox" class="max-h-[420px] overflow-y-auto space-y-2 text-sm"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ================= TAB 2: CIRCULATION (OLDI-BERDI JURNALI) ================= -->
@@ -3160,6 +3182,7 @@ function loadState() {
           return false;
         }
         pushCloudState().then(() => migrateLocalPdfsToCloud());
+        callRpc('kutubxona_audit_login', {}).then(() => refreshAdminPanels());
         return true;
       }
 
@@ -5250,6 +5273,104 @@ function renderReaders() {
           saveState();
           renderAll();
           openReviewsDialog(bookId);
+        }
+      });
+
+      // ================= 5-BOSQICH: AMALLAR JURNALI VA ZAXIRA NUSXALAR (ADMIN) =================
+      let auditSearchTimer = null;
+
+      async function loadAuditLog() {
+        const box = document.getElementById('auditListBox');
+        if (!box || state.currentUserRole !== 'admin' || !isStaffSession()) return;
+        const q = (document.getElementById('auditSearchInput')?.value || '').trim();
+        const r = await callRpc('kutubxona_audit_list', { p_limit: 300, p_search: q || null });
+        if (!r.ok) {
+          box.innerHTML = `<div class="p-4 text-xs text-slate-500">Jurnal yuklanmadi${String(r.error).includes('Could not find') || String(r.error).includes('404') ? " (5-bosqich SQL'i hali o'rnatilmagan)" : ''}.</div>`;
+          return;
+        }
+        const rows = Array.isArray(r.data) ? r.data : [];
+        if (!rows.length) { box.innerHTML = '<div class="p-4 text-xs text-slate-500 text-center">Yozuvlar topilmadi.</div>'; return; }
+        box.innerHTML = rows.map(a => `
+          <div class="py-2 flex gap-3">
+            <div class="text-[11px] text-slate-400 whitespace-nowrap w-[92px] shrink-0">${escapeHtml(a.at)}</div>
+            <div class="min-w-0">
+              <div class="text-xs"><b class="text-slate-900">${escapeHtml(a.action)}</b> <span class="text-[#00668c] font-semibold">• ${escapeHtml(a.actor || '')}</span></div>
+              ${a.details ? `<div class="text-xs text-slate-600 break-words">${escapeHtml(a.details)}</div>` : ''}
+            </div>
+          </div>`).join('');
+      }
+
+      async function loadBackupList() {
+        const box = document.getElementById('backupListBox');
+        if (!box || state.currentUserRole !== 'admin' || !isStaffSession()) return;
+        const r = await callRpc('kutubxona_backup_list', {});
+        if (!r.ok) { box.innerHTML = '<div class="p-4 text-xs text-slate-500">Zaxiralar ro\'yxati yuklanmadi.</div>'; return; }
+        const rows = Array.isArray(r.data) ? r.data : [];
+        if (!rows.length) { box.innerHTML = '<div class="p-4 text-xs text-slate-500 text-center">Hozircha zaxira yo\'q.</div>'; return; }
+        box.innerHTML = rows.map(b => `
+          <div class="p-2.5 rounded-xl border ${String(b.reason).startsWith('himoya') ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-slate-50'} flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-slate-900">#${b.id} • ${escapeHtml(b.at)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(b.reason)} • ${escapeHtml(b.actor || '')} • ${b.kb} KB</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" data-backup-dl="${b.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-300 hover:bg-slate-100">⬇️ Yuklab olish</button>
+              <button type="button" data-backup-restore="${b.id}" data-backup-at="${escapeHtml(b.at)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">♻️ Tiklash</button>
+            </div>
+          </div>`).join('');
+      }
+
+      function refreshAdminPanels() {
+        const wrap = document.getElementById('adminAuditBackupBox');
+        const isAdmin = state.currentUserRole === 'admin' && isStaffSession();
+        if (wrap) wrap.classList.toggle('hidden', !isAdmin);
+        if (isAdmin) { loadAuditLog(); loadBackupList(); }
+      }
+
+      document.addEventListener('input', (ev) => {
+        if (ev.target && ev.target.id === 'auditSearchInput') {
+          clearTimeout(auditSearchTimer);
+          auditSearchTimer = setTimeout(loadAuditLog, 400);
+        }
+      });
+
+      document.addEventListener('click', async (ev) => {
+        const t = ev.target;
+        if (t.closest('#btnAuditRefresh')) { loadAuditLog(); loadBackupList(); return; }
+        if (t.closest('[data-goto-tab="dashboard"],.nav-tab-btn[data-tab="dashboard"]')) { setTimeout(refreshAdminPanels, 50); return; }
+        if (t.closest('#btnBackupNow')) {
+          const r = await callRpc('kutubxona_backup_now', {});
+          showToast(r.ok ? `💾 Zaxira olindi (#${r.data}).` : "Zaxira olinmadi.", r.ok ? 'success' : 'error');
+          loadBackupList(); loadAuditLog();
+          return;
+        }
+        const dl = t.closest('[data-backup-dl]');
+        if (dl) {
+          const id = Number(dl.getAttribute('data-backup-dl'));
+          const r = await callRpc('kutubxona_backup_get', { p_id: id });
+          if (!r.ok || !r.data) { showToast('Zaxira yuklab olinmadi.', 'error'); return; }
+          const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `avtoyul-kutubxona-zaxira-${id}.json`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+          return;
+        }
+        const rs = t.closest('[data-backup-restore]');
+        if (rs) {
+          const id = Number(rs.getAttribute('data-backup-restore'));
+          const at = rs.getAttribute('data-backup-at');
+          const answer = prompt(`DIQQAT! Barcha ma'lumotlar #${id} (${at}) holatiga qaytariladi. Undan keyingi o'zgarishlar bekor bo'ladi (hozirgi holat esa alohida zaxira sifatida saqlab qo'yiladi).\n\nDavom etish uchun TIKLASH deb yozing:`);
+          if (String(answer || '').trim().toUpperCase() !== 'TIKLASH') { showToast('Tiklash bekor qilindi.', 'info'); return; }
+          const r = await callRpc('kutubxona_backup_restore', { p_id: id });
+          if (!r.ok) { showToast('Tiklanmadi: ' + r.error, 'error'); return; }
+          staffDataLoaded = false;
+          await pullCloudState(true);
+          renderAll();
+          refreshAdminPanels();
+          showToast(`♻️ Ma'lumotlar #${id} holatiga tiklandi. Oldingi holat #${r.data.saved_before} sifatida saqlandi.`, 'success');
         }
       });
 
@@ -8035,6 +8156,7 @@ function renderAll() {
                 return;
               }
               pushCloudState().then(() => migrateLocalPdfsToCloud());
+              callRpc('kutubxona_audit_login', {}).then(() => refreshAdminPanels());
               closeModal('modalAdminLogin');
               document.getElementById('adminPasswordInput').value = '';
               if (state.currentUserRole === 'admin') {
@@ -8055,6 +8177,7 @@ function renderAll() {
           btnLogout.addEventListener('click', async () => {
             await staffSignOut();
             applyUserRole('reader');
+            refreshAdminPanels();
             await pullCloudState(true);
             renderAll();
             showToast("Tizimdan chiqildi. Xodim ma'lumotlari ushbu qurilmadan tozalandi.", "info");
