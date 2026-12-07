@@ -196,6 +196,9 @@
               <button type="button" id="btnOpenChangePwModal" title="Admin login va parolini o'zgartirish" class="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-200 hover:text-white px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 transition">
                 ⚙️ Login & Parol
               </button>
+              <button type="button" id="btnOpenCloudSyncModal" title="Barcha qurilmalar uchun umumiy baza (Firebase / Telegram)" class="superadmin-only hidden items-center gap-1 text-[11px] font-semibold text-amber-200 hover:text-white px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 transition">
+                ☁️ Umumiy Baza
+              </button>
               <button type="button" id="btnAdminLogout" title="Kitobxon rejimiga qaytish" class="text-[11px] font-semibold text-rose-300 hover:text-white underline">
                 Chiqish
               </button>
@@ -1571,6 +1574,59 @@
     </div>
   </div>
 
+
+  <!-- ================= MODAL 16: UMUMIY BULUTLI BAZA (FIREBASE & TELEGRAM) ================= -->
+  <div id="modalCloudConfig" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in text-slate-900">
+      <div class="px-5 py-4 bg-[#0b253c] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-cyan-400 text-slate-950 font-black flex items-center justify-center text-sm">☁️</span>
+          <div>
+            <h3 class="text-base font-bold">Umumiy Baza va Telegram Xabarnoma</h3>
+            <p class="text-[11px] text-slate-300">Barcha telefon va kompyuterlarni bitta bazaga ulash</p>
+          </div>
+        </div>
+        <button type="button" data-close-modal="modalCloudConfig" class="text-slate-300 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="formCloudConfig" class="p-5 space-y-4">
+        <div class="p-3 bg-cyan-50 border border-cyan-200 rounded-xl text-xs text-cyan-950 space-y-1">
+          <div class="font-bold">💡 Nima uchun bu kerak?</div>
+          <p class="leading-relaxed">GitHub Pages oddiy fayl bo'lgani uchun telefonda kiritilgan ma'lumot boshqa kompyuterga o'tishi uchun bepul <strong>Firebase Realtime Database</strong> havolasi kerak bo'ladi.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Supabase Project URL (Ulangan ✅)</label>
+          <input id="cloudDbUrlInput" type="url" placeholder="https://ykckksxgnufjylnayxtx.supabase.co" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Telegram Bot Token (Ixtiyoriy)</label>
+            <input id="tgBotTokenInput" type="text" placeholder="123456:ABC-DEF..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Admin Telegram Chat ID</label>
+            <input id="tgChatIdInput" type="text" placeholder="Masalan: 123456789" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#00668c]" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" data-close-modal="modalCloudConfig" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">
+            Bekor qilish
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg text-sm font-bold bg-[#00668c] text-white hover:bg-[#005270] shadow-sm transition">
+            ☁️ Saqlash va Ulash
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
 <!-- ================= MODAL 1: ISSUE BOOK (KITOB BERISH) ================= -->
   <div id="modalIssueBook" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden animate-fade-in">
@@ -2770,12 +2826,140 @@ function loadState() {
         }
       }
 
-      function saveState() {
+            // ================= SUPABASE REAL-TIME CLOUD SYNC =================
+      const SUPABASE_URL = 'https://ykckksxgnufjylnayxtx.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_3dpkhfYKuj8Te32ifJ1xAQ_UgbB_IWg';
+      const DEFAULT_TG_BOT_TOKEN = '';
+      const DEFAULT_TG_CHAT_ID = '';
+
+      function getCloudConfig() {
+        try {
+          const raw = localStorage.getItem('avtoyul_cloud_config');
+          if (raw) {
+            const p = JSON.parse(raw);
+            return {
+              dbUrl: (p.dbUrl || SUPABASE_URL).replace(/\/+$/, ''),
+              apiKey: p.apiKey || SUPABASE_KEY,
+              tgToken: p.tgToken || DEFAULT_TG_BOT_TOKEN,
+              tgChatId: p.tgChatId || DEFAULT_TG_CHAT_ID
+            };
+          }
+        } catch (e) {}
+        return {
+          dbUrl: SUPABASE_URL,
+          apiKey: SUPABASE_KEY,
+          tgToken: DEFAULT_TG_BOT_TOKEN,
+          tgChatId: DEFAULT_TG_CHAT_ID
+        };
+      }
+
+      function getSupabaseHeaders(cfg, extra) {
+        const h = {
+          'apikey': cfg.apiKey,
+          'Content-Type': 'application/json'
+        };
+        if (cfg.apiKey && cfg.apiKey.startsWith('eyJ')) {
+          h['Authorization'] = 'Bearer ' + cfg.apiKey;
+        }
+        return Object.assign(h, extra || {});
+      }
+
+      let isPullingCloud = false;
+
+      async function pushCloudState() {
+        const cfg = getCloudConfig();
+        if (!cfg.dbUrl || !cfg.apiKey) return false;
+        try {
+          const payload = {
+            books: state.books,
+            readers: state.readers,
+            loans: state.loans,
+            journals: state.journals,
+            reservations: state.reservations,
+            pendingRegistrations: state.pendingRegistrations,
+            usefulLinks: state.usefulLinks,
+            roles: state.roles,
+            updatedAt: Date.now()
+          };
+          const resp = await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?on_conflict=id`, {
+            method: 'POST',
+            headers: getSupabaseHeaders(cfg, { 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+            body: JSON.stringify({
+              id: 'main',
+              data: payload,
+              updated_at: new Date().toISOString()
+            })
+          });
+          return resp.ok;
+        } catch (e) {
+          console.warn('Supabase push error:', e);
+          return false;
+        }
+      }
+
+      async function pullCloudState(silent) {
+        const cfg = getCloudConfig();
+        if (!cfg.dbUrl || !cfg.apiKey || isPullingCloud) return false;
+        isPullingCloud = true;
+        try {
+          const resp = await fetch(`${cfg.dbUrl}/rest/v1/kutubxona_state?id=eq.main&select=data,updated_at`, {
+            method: 'GET',
+            headers: getSupabaseHeaders(cfg)
+          });
+          if (!resp.ok) return false;
+          const rows = await resp.json();
+          if (!Array.isArray(rows) || rows.length === 0) {
+            // Seed initial cloud row if empty
+            await pushCloudState();
+            return true;
+          }
+          const data = rows[0] && rows[0].data;
+          if (!data || typeof data !== 'object') return false;
+
+          if (Array.isArray(data.books)) state.books = data.books;
+          if (Array.isArray(data.readers)) state.readers = data.readers;
+          if (Array.isArray(data.loans)) state.loans = data.loans;
+          if (Array.isArray(data.journals)) state.journals = data.journals;
+          if (Array.isArray(data.reservations)) state.reservations = data.reservations;
+          if (Array.isArray(data.pendingRegistrations)) state.pendingRegistrations = data.pendingRegistrations;
+          if (Array.isArray(data.usefulLinks)) state.usefulLinks = data.usefulLinks;
+          if (Array.isArray(data.roles)) state.roles = data.roles;
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!silent) renderAll();
+          return true;
+        } catch (e) {
+          console.warn('Supabase pull error:', e);
+          return false;
+        } finally {
+          isPullingCloud = false;
+        }
+      }
+
+      async function sendTelegramAlert(messageText) {
+        const cfg = getCloudConfig();
+        if (!cfg.tgToken || !cfg.tgChatId) return;
+        try {
+          await fetch(`https://api.telegram.org/bot${encodeURIComponent(cfg.tgToken)}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: cfg.tgChatId,
+              text: messageText,
+              parse_mode: 'HTML'
+            })
+          });
+        } catch (e) {}
+      }
+
+function saveState() {
         try {
           if (state && state.currentReaderId) {
             localStorage.setItem('avtoyul_saved_reader_id', state.currentReaderId);
           }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          clearTimeout(window.__cloudPushTimer);
+          window.__cloudPushTimer = setTimeout(() => { pushCloudState(); }, 400);
         } catch (e) {
           // Ignore storage errors in sandboxed context
         }
@@ -6257,6 +6441,33 @@ function renderAll() {
           });
         }
 
+        const btnCloudSync = document.getElementById('btnOpenCloudSyncModal');
+        if (btnCloudSync) {
+          btnCloudSync.addEventListener('click', () => {
+            const cfg = getCloudConfig();
+            document.getElementById('cloudDbUrlInput').value = cfg.dbUrl || '';
+            document.getElementById('tgBotTokenInput').value = cfg.tgToken || '';
+            document.getElementById('tgChatIdInput').value = cfg.tgChatId || '';
+            openModal('modalCloudConfig');
+          });
+        }
+
+        const formCloud = document.getElementById('formCloudConfig');
+        if (formCloud) {
+          formCloud.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cfg = {
+              dbUrl: (document.getElementById('cloudDbUrlInput').value || '').trim().replace(/\/+$/, ''),
+              tgToken: (document.getElementById('tgBotTokenInput').value || '').trim(),
+              tgChatId: (document.getElementById('tgChatIdInput').value || '').trim()
+            };
+            localStorage.setItem('avtoyul_cloud_config', JSON.stringify(cfg));
+            closeModal('modalCloudConfig');
+            await pushCloudState();
+            showToast("☁️ Umumiy baza va xabarnoma sozlamalari saqlandi!", "success");
+          });
+        }
+
         const btnAddRole = document.getElementById('btnOpenAddRoleModal');
         if (btnAddRole) {
           btnAddRole.addEventListener('click', () => {
@@ -6343,7 +6554,7 @@ function renderAll() {
 
         const formReserve = document.getElementById('formReserveBook');
         if (formReserve) {
-          formReserve.addEventListener('submit', (e) => {
+          formReserve.addEventListener('submit', async (e) => {
             e.preventDefault();
             const bookId = document.getElementById('reserveBookIdInput').value;
             const readers = state.readers || [];
@@ -6380,18 +6591,22 @@ function renderAll() {
               agreedPenalty: true,
               loanId: null
             };
+            await pullCloudState(true);
+            if (!state.reservations) state.reservations = [];
             state.reservations.unshift(newRes);
             saveState();
+            await pushCloudState();
             closeModal('modalReserveBook');
             renderAll();
             const b = getBookById(bookId);
+            sendTelegramAlert(`📦 <b>Yangi kitob buyurtmasi!</b>\n📖 ${b.title}\n👤 ${currentReader.name} (${currentReader.phone})\n⏰ Olib ketish: ${pickupDate} soat ${pickupTime}`);
             showToast(`📦 "${b.title}" (${pickupDate}, soat ${pickupTime}) uchun band qilindi! Adminga xabarnoma yuborildi.`, 'success');
           });
         }
 
         const formSelfReg = document.getElementById('formReaderSelfRegister');
         if (formSelfReg) {
-          formSelfReg.addEventListener('submit', (e) => {
+          formSelfReg.addEventListener('submit', async (e) => {
             e.preventDefault();
             const name = document.getElementById('regReaderNameInput').value.trim();
             const phone = document.getElementById('regReaderPhoneInput').value.trim();
@@ -6437,6 +6652,8 @@ function renderAll() {
               return;
             }
 
+            await pullCloudState(true);
+            if (!state.pendingRegistrations) state.pendingRegistrations = [];
             state.pendingRegistrations.unshift({
               id: 'REG-' + Date.now(),
               name,
@@ -6449,10 +6666,12 @@ function renderAll() {
               status: 'pending'
             });
             saveState();
+            await pushCloudState();
             formSelfReg.reset();
             closeModal('modalReaderRegister');
             switchTab('mycabinet');
             renderAll();
+            sendTelegramAlert(`📩 <b>Yangi ro\x27yxatdan o\x27tish arizasi!</b>\n👤 ${name}\n📱 ${phone}\n🏢 ${org} • ${dept} • ${pos}`);
             showToast(`📩 Arizangiz Admin va Kutubxonachiga yuborildi! Tasdiqlangach "${name}" kabineti avtomatik ochiladi.`, 'success');
           });
         }
@@ -6534,6 +6753,8 @@ function renderAll() {
         applyUserRole(state.currentUserRole || 'reader', state.currentRoleName, state.currentRolePermissions);
         const defaultTab = state.currentUserRole === 'admin' ? (state.activeTab || 'dashboard') : (state.currentUserRole === 'staff' ? (state.activeTab || 'reservations') : (state.activeTab && !['dashboard','circulation','overdue','reservations','readers','blacklist','roles'].includes(state.activeTab) ? state.activeTab : 'home'));
         switchTab(defaultTab);
+        pullCloudState();
+        setInterval(() => { pullCloudState(); }, 6000);
       });
     })();
   </script>
