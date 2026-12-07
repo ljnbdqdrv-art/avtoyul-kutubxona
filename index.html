@@ -193,6 +193,9 @@
             <!-- When in Admin Mode: Show Admin Badge + Change Login/Password + Logout button -->
             <div id="adminActiveBadge" class="hidden items-center gap-2 bg-emerald-500/20 border border-emerald-400/40 rounded-lg px-2.5 py-1 text-xs">
               <span class="font-extrabold text-emerald-300 flex items-center gap-1">🛡️ Admin (<span id="headerAdminUsername">admin</span>)</span>
+              <button type="button" id="btnStaffTelegram" title="Kunlik hisobot va yangi arizalar haqida Telegram xabarlari" class="hidden inline-flex items-center gap-1 text-[11px] font-semibold text-sky-200 hover:text-white px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 transition">
+                📲 Telegram
+              </button>
               <button type="button" id="btnOpenChangePwModal" title="Admin login va parolini o'zgartirish" class="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-200 hover:text-white px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 transition">
                 ⚙️ Login & Parol
               </button>
@@ -438,6 +441,9 @@
           </button>
           <button type="button" id="btnSwitchReaderAccount" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/15 text-white hover:bg-white/25 border border-white/20 transition">
             🔄 Kirish / Almashtirish
+          </button>
+          <button type="button" id="btnReaderTelegram" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-400 text-slate-950 hover:bg-sky-300 transition shadow-sm">
+            📲 Telegram'ni ulash
           </button>
           <button type="button" id="btnReaderLogout" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 text-white/80 hover:bg-white/20 border border-white/10 transition">
             🚪 Chiqish
@@ -3559,6 +3565,8 @@ function loadState() {
       }
 
       async function sendTelegramAlert(messageText) {
+        // Telegram xabarlari endi server (Supabase) tomonidan yuboriladi — bot tokeni saytda saqlanmaydi
+        return;
         const cfg = getCloudConfig();
         if (!cfg.tgToken || !cfg.tgChatId) return;
         try {
@@ -5133,6 +5141,8 @@ function renderReaders() {
           if (changePwBtn) {
             changePwBtn.classList.toggle('hidden', !isAdmin);
           }
+          const staffTgBtn = document.getElementById('btnStaffTelegram');
+          if (staffTgBtn) staffTgBtn.classList.remove('hidden');
 
           // Control quick action buttons by permissions
           const btnAddBook = document.getElementById('btnQuickAddBook');
@@ -5164,6 +5174,8 @@ function renderReaders() {
             state.activeTab = isAdmin ? 'dashboard' : (hasPermission('reservations') ? 'reservations' : 'home');
           }
         } else {
+          const staffTgBtnHide = document.getElementById('btnStaffTelegram');
+          if (staffTgBtnHide) staffTgBtnHide.classList.add('hidden');
           if (loginBtn) loginBtn.classList.remove('hidden');
           if (logoutBadge) {
             logoutBadge.classList.add('hidden');
@@ -5364,6 +5376,10 @@ function renderMyCabinet() {
         const myApp = state.myApplication || null;
 
         let currentReader = state.currentReaderId ? readers.find(r => r.id === state.currentReaderId) : null;
+        const readerTgBtn = document.getElementById('btnReaderTelegram');
+        if (readerTgBtn) readerTgBtn.classList.toggle('hidden', !currentReader);
+        const readerOutBtn = document.getElementById('btnReaderLogout');
+        if (readerOutBtn) readerOutBtn.classList.toggle('hidden', !(currentReader || state.myApplication));
 
         const heading = document.getElementById('myCabinetReaderHeading');
         const sub = document.getElementById('myCabinetReaderSub');
@@ -7370,6 +7386,43 @@ function renderAll() {
             } else {
               showToast("Kod noto'g'ri yoki eskirgan. Yangi kodni kutubxonachidan oling.", "error");
             }
+          });
+        }
+
+        function showTelegramLinkDialog(r, forStaff) {
+          if (!r.ok) {
+            showToast(String(r.error || '').includes('not approved')
+              ? "Avval kabinetingiz tasdiqlangan bo'lishi kerak."
+              : "Server bilan aloqa yo'q. Qayta urinib ko'ring.", 'error');
+            return;
+          }
+          if (!r.data || r.data.error === 'bot_not_configured' || !r.data.bot) {
+            showToast("Telegram bot hali sozlanmagan. Admin bilan bog'laning.", 'warning');
+            return;
+          }
+          const link = `https://t.me/${encodeURIComponent(r.data.bot)}?start=${encodeURIComponent(r.data.token)}`;
+          showInfoDialog(forStaff ? '📲 Xodim hisobotini Telegram\'ga ulash' : '📲 Telegram eslatmalarini ulash', `
+            <p>${forStaff
+              ? "Har kuni soat 09:00 da kutubxona hisoboti, yangi ariza va buyurtmalar haqida esa darhol xabar keladi."
+              : "Kitob qaytarish muddati yaqinlashganda va buyurtmangiz tayyor bo'lganda Telegram orqali xabar olasiz."}</p>
+            <a href="${link}" target="_blank" rel="noopener" class="block text-center px-4 py-3 rounded-xl font-bold bg-sky-500 text-white hover:bg-sky-600">Telegram'ni ochish → @${escapeHtml(r.data.bot)}</a>
+            <p class="text-xs text-slate-500">Telegram ochilgach <b>START</b> (Boshlash) tugmasini bosing. 1–2 daqiqada bot "✅ ulandi" deb javob beradi. Havola 24 soat amal qiladi. O'chirish uchun botga <b>/stop</b> yozing.</p>`);
+        }
+
+        const btnReaderTelegram = document.getElementById('btnReaderTelegram');
+        if (btnReaderTelegram) {
+          btnReaderTelegram.addEventListener('click', async () => {
+            const r = await callRpc('kutubxona_tg_reader_link', { p_secret: getReaderSecret() });
+            showTelegramLinkDialog(r, false);
+          });
+        }
+
+        const btnStaffTelegram = document.getElementById('btnStaffTelegram');
+        if (btnStaffTelegram) {
+          btnStaffTelegram.addEventListener('click', async () => {
+            if (!isStaffSession()) { showToast("Avval tizimga kiring.", 'warning'); return; }
+            const r = await callRpc('kutubxona_tg_staff_link', {});
+            showTelegramLinkDialog(r, true);
           });
         }
 
