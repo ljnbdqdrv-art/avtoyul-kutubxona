@@ -3,6 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 6-bosqich: telefonga ilova sifatida o'rnatish (PWA) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b253c" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Avtoyul Kutubxona" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Avtoyul Kutubxona — Raqamli Kutubxona, PDF O'qish va Audio Kitob Tizimi</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -244,6 +253,9 @@
             <button type="button" data-lang-switch="cyrl" class="lang-switch-btn px-2 py-0.5 rounded-full text-[11px] text-slate-300 hover:text-white">Ўз</button>
             <button type="button" data-lang-switch="ru" class="lang-switch-btn px-2 py-0.5 rounded-full text-[11px] text-slate-300 hover:text-white">Ру</button>
           </div>
+          <button type="button" id="btnInstallApp" class="hidden inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 shadow-sm transition">
+            📲 Ilovani o'rnatish
+          </button>
 
         </div>
       </div>
@@ -3285,6 +3297,7 @@ function loadState() {
         setUnsyncedRegs(left);
       }
 
+      window.__avtoyulInfo = function (t, h) { showInfoDialog(t, h); };
       function showInfoDialog(title, html) {
         const old = document.getElementById('avtoyulInfoDialog');
         if (old) old.remove();
@@ -8714,6 +8727,57 @@ function renderAll() {
         await pullCloudState();
         setInterval(() => { pullCloudState(); }, 6000);
       });
+    })();
+  </script>
+  <!-- 6-bosqich: internetsiz rejim belgisi -->
+  <div id="offlineBanner" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-xl border border-white/10">
+    📴 Internet yo'q — katalog oxirgi saqlangan holatda ko'rsatilmoqda
+  </div>
+  <script>
+    // ================= 6-BOSQICH: PWA (ilova sifatida o'rnatish va oflayn ishlash) =================
+    (function () {
+      var deferredPrompt = null;
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+      var btn = document.getElementById('btnInstallApp');
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function (e) { console.warn('SW:', e); });
+        });
+      }
+
+      function showBtn(show) { if (btn) btn.classList.toggle('hidden', !show || isStandalone); }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        showBtn(true);
+      });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        showBtn(false);
+      });
+      // iPhone/iPad'da o'rnatish oynasi yo'q — qo'llanma ko'rsatamiz
+      if (isIOS && !isStandalone) showBtn(true);
+
+      if (btn) btn.addEventListener('click', function () {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.finally(function () { deferredPrompt = null; showBtn(false); });
+          return;
+        }
+        var html = isIOS
+          ? '<ol class="list-decimal pl-5 space-y-1.5"><li>Safari brauzerida pastdagi <b>Ulashish</b> (⬆️ kvadrat) tugmasini bosing.</li><li><b>«Ekranga qo‘shish» (Add to Home Screen)</b> ni tanlang.</li><li>O‘ng yuqoridagi <b>Qo‘shish</b> ni bosing.</li></ol>'
+          : '<ol class="list-decimal pl-5 space-y-1.5"><li>Chrome brauzerida o‘ng yuqoridagi <b>⋮</b> menyuni oching.</li><li><b>«Ilovani o‘rnatish»</b> yoki <b>«Bosh ekranga qo‘shish»</b> ni tanlang.</li></ol>';
+        if (typeof window.__avtoyulInfo === 'function') window.__avtoyulInfo('📲 Telefonga o‘rnatish', html);
+      });
+
+      var banner = document.getElementById('offlineBanner');
+      function updateOnline() { if (banner) banner.classList.toggle('hidden', navigator.onLine); }
+      window.addEventListener('online', updateOnline);
+      window.addEventListener('offline', updateOnline);
+      updateOnline();
     })();
   </script>
 </body>

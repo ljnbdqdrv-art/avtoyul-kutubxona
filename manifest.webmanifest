@@ -1,0 +1,17 @@
+{
+  "name": "Avtoyul Kutubxona",
+  "short_name": "Avtoyul Kutubxona",
+  "description": "Avtomobil yo'llari sohasi raqamli kutubxonasi: kitoblar fondi, PDF mutolaa, audio va buyurtma",
+  "lang": "uz",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b253c",
+  "theme_color": "#0b253c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
